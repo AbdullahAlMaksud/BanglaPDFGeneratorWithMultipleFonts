@@ -18,7 +18,9 @@ import { createPdf, filename } from "@/features/workspace/export";
 import { Drafts } from "@/features/workspace/drafts";
 import { PrintPage } from "@/features/workspace/print-page";
 
-import { useWritingSpace } from "@/features/workspace/hooks/use-writing-space";
+import { Format } from "@/features/rich-text-editor/format";
+import { MODES } from "@/features/workspace/constants/editor";
+import type { MarkdownCommand } from "@/features/blocks/format-markdown";
 const MarkdownEditor = dynamic(
   () => import("@/features/blocks/markdown-editor").then((m) => m.MarkdownEditor),
   { ssr: false }
@@ -49,7 +51,7 @@ export default function Home() {
   const paper = useRef<HTMLDivElement>(null);
   const editor = useRef<LexicalEditor | null>(null);
   const body = useRef<HTMLDivElement>(null);
-  const { long, autoHidden, reveal } = useWritingSpace(body, current?.id);
+  const markdown = useRef<((command: MarkdownCommand) => void) | null>(null);
   useKeyboardSound(!!p.sound && !panel, undefined, p.sound);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
@@ -101,38 +103,81 @@ export default function Home() {
   }
   return (
     <main
-      className={
-        "workspace " +
-        (long ? "long-document " : "") +
-        (p.bar === "hidden" ? "zen " : "") +
-        (p.theme.endsWith("-dark") ? "dark" : "")
-      }
+      className={"workspace " + (p.theme.endsWith("-dark") ? "dark" : "")}
       data-theme={p.theme}
       style={{ "--writing": p.font, "--size": p.size + "px" } as React.CSSProperties}
     >
       <Scenery scene={p.scene} />
-      <div className="brand">
-        <span />
-        Prishtha
-      </div>
-      <Toolbar
-        draft={draft}
-        bar={autoHidden ? "hidden" : p.bar}
-        resize={(bar) => {
-          if (bar !== "hidden") reveal();
-          if (!autoHidden || p.bar !== bar) settings({ bar });
-        }}
-        create={create}
-        show={setPanel}
-        editor={editor}
-        switchMode={(mode) => {
-          switchMode(mode);
-          setPreview(false);
-        }}
-        preview={preview}
-        toggle={() => setPreview(!preview)}
-        pdf={pdf}
-      />
+      <header className="document-head">
+        <span role="img" aria-label="Prishtha" className="brand" />
+        <div className="document-info">
+          <input
+            className="title"
+            aria-label="Document title"
+            placeholder="Untitled"
+            value={draft.title}
+            onChange={(e) => edit({ title: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing)
+                body.current?.querySelector<HTMLElement>(".writing")?.focus();
+            }}
+          />
+          {!warning ? (
+            <div className="stats">
+              <span>
+                <Check />
+                Saved locally
+              </span>
+              <b />
+              {words} {words === 1 ? "word" : "words"}
+              <b />
+              <span className="characters">
+                {count} {count === 1 ? "character" : "characters"}
+              </span>
+              <b />
+              <span>
+                {MODES[draft.mode]}
+                {preview && " preview"}
+              </span>
+            </div>
+          ) : (
+            <div className="warning" role="alert">
+              {warning}
+              <button onClick={saveCopy}>Save a copy</button>
+            </div>
+          )}
+        </div>
+        <Toolbar
+          draft={draft}
+          create={create}
+          show={setPanel}
+          editor={editor}
+          switchMode={(mode) => {
+            switchMode(mode);
+            setPreview(false);
+          }}
+          preview={preview}
+          toggle={() => setPreview(!preview)}
+          pdf={pdf}
+        />
+      </header>
+      {draft.mode !== "simple" && !preview && (
+        <Format
+          key={draft.mode}
+          mode={draft.mode}
+          editor={editor}
+          markdown={markdown}
+          collapsed={!!p.collapsed?.[draft.mode]}
+          toggle={() =>
+            settings({ collapsed: { ...p.collapsed, [draft.mode]: !p.collapsed?.[draft.mode] } })
+          }
+        />
+      )}
+      {preview && (
+        <div className="preview-tools">
+          <button onClick={() => setPreview(false)}>Edit source</button>
+        </div>
+      )}
       <div key={draft.id} className="scroll">
         <article
           onClick={(e) => {
@@ -140,43 +185,17 @@ export default function Home() {
               body.current?.querySelector<HTMLElement>(".writing")?.focus();
           }}
         >
-          <header className="document-head">
-            <input
-              className="title"
-              aria-label="Document title"
-              placeholder="Untitled"
-              value={draft.title}
-              onChange={(e) => edit({ title: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing)
-                  body.current?.querySelector<HTMLElement>(".writing")?.focus();
-              }}
-            />
-            {!warning ? (
-              <div className="stats">
-                <span>
-                  <Check />
-                  Saved locally
-                </span>
-                <b />
-                {words} {words === 1 ? "word" : "words"}
-                <b />
-                {count} {count === 1 ? "character" : "characters"}
-              </div>
-            ) : (
-              <div className="warning" role="alert">
-                {warning}
-                <button onClick={saveCopy}>Save a copy</button>
-              </div>
-            )}
-          </header>
           <div className={draft.text || draft.rich ? "body filled" : "body"} ref={body}>
             {draft.mode === "rich" ? (
               <RichEditor initial={draft.rich} editorRef={editor} change={edit} />
             ) : preview ? (
               <Rendered draft={draft} />
             ) : draft.mode === "markdown" ? (
-              <MarkdownEditor initial={draft.text} change={(text) => edit({ text })} />
+              <MarkdownEditor
+                commandRef={markdown}
+                initial={draft.text}
+                change={(text) => edit({ text })}
+              />
             ) : (
               <Source draft={draft} change={(text) => edit({ text })} />
             )}

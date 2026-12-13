@@ -13,7 +13,7 @@ export const defaults: IPreferences = {
   scene: "lake",
   font: FONTS.Serif,
   size: 20,
-  bar: "full",
+  collapsed: {},
 };
 export function emptyDraft(mode: Mode): IDraft {
   return { id: crypto.randomUUID(), mode, title: "", text: "", updated: Date.now() };

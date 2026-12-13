@@ -28,10 +28,7 @@ export function BlockPicker({ mode, trigger, close }: IBlockPickerProps) {
       const width = viewport?.width ?? innerWidth,
         height = viewport?.height ?? innerHeight;
       const floor = top + height - 10;
-      const ceiling = Math.max(
-        top + 8,
-        scroll.querySelector(".document-head")!.getBoundingClientRect().bottom
-      );
+      const ceiling = Math.max(top + 8, scroll.getBoundingClientRect().top);
       const below = floor - rect.bottom - 6;
       const above = rect.top - ceiling - 6;
       const up = below < 265 && above > below;

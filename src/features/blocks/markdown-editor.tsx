@@ -8,6 +8,7 @@ import { GFM } from "@lezer/markdown";
 
 import { BlockPicker, type ITrigger } from "@/features/blocks/block-picker";
 import { slashQuery, template } from "@/features/blocks/catalog";
+import { formatMarkdown, type MarkdownCommand } from "@/features/blocks/format-markdown";
 import { markdownView } from "@/features/blocks/markdown-view";
 
 function suggestion(view: EditorView): ITrigger | null {
@@ -63,10 +64,11 @@ function finishBlock(view: EditorView) {
   return true;
 }
 interface IMarkdownEditorProps {
+  commandRef: React.RefObject<((command: MarkdownCommand) => void) | null>;
   initial: string;
   change: (text: string) => void;
 }
-export function MarkdownEditor({ initial, change }: IMarkdownEditorProps) {
+export function MarkdownEditor({ initial, change, commandRef }: IMarkdownEditorProps) {
   const [trigger, setTrigger] = useState<ITrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const latest = useRef(change);
@@ -106,8 +108,12 @@ export function MarkdownEditor({ initial, change }: IMarkdownEditorProps) {
         }),
       ],
     });
-    return () => view.destroy();
-  }, []);
+    commandRef.current = (command) => formatMarkdown(view, command);
+    return () => {
+      commandRef.current = null;
+      view.destroy();
+    };
+  }, [commandRef]);
   return (
     <>
       <div ref={root} className="markdown-editor" />

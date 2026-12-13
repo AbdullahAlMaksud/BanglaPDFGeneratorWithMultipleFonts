@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
-import { revise, type Task } from "@/features/workspace/gemini";
+import { revise, tasks, styleLimit, type Task } from "@/features/workspace/gemini";
 import type { IDraft } from "@/features/workspace/types/document";
 interface IAssistantProps {
   draft: IDraft;
@@ -10,6 +10,14 @@ interface IAssistantProps {
 }
 export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
   const [task, setTask] = useState<Task>("Fix spelling");
+  const [style, setStyle] = useState("");
+  const translating = task === "English → বাংলা" || task === "বাংলা → English";
+  const suffix: Record<Task, string> = {
+    "Fix spelling": "Corrected",
+    "Polish writing": "Polished",
+    "English → বাংলা": "বাংলা",
+    "বাংলা → English": "English",
+  };
   const [result, setResult] = useState<IDraft | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +31,7 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
     pending.current = controller;
     const timer = setTimeout(() => controller.abort(), 60000);
     try {
-      const next = await revise(draft, task, apiKey, controller.signal);
+      const next = await revise(draft, task, apiKey, controller.signal, style);
       if (next.text === draft.text) setMessage("Gemini suggested no changes.");
       else setResult(next);
     } catch (error) {
@@ -45,7 +53,7 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
         <>
           <label>Original</label>
           <p className="sample">{draft.text}</p>
-          <label>Suggestion</label>
+          <label>{translating ? "Translation" : "Suggestion"}</label>
           <p className="sample">{result.text}</p>
           <div className="row">
             <button onClick={() => setResult(null)}>Discard</button>
@@ -56,10 +64,7 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
                   ...result,
                   id: crypto.randomUUID(),
                   updated: Date.now(),
-                  title:
-                    (draft.title || "Untitled") +
-                    " — " +
-                    (task === "Fix spelling" ? "Corrected" : "Polished"),
+                  title: (draft.title || "Untitled") + " — " + suffix[task],
                 })
               }
             >
@@ -69,13 +74,38 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
         </>
       ) : (
         <>
-          <div className="choices">
-            {(["Fix spelling", "Polish writing"] as const).map((t) => (
-              <button key={t} aria-pressed={task === t} disabled={busy} onClick={() => setTask(t)}>
+          <div className="choices assistant-tasks">
+            {tasks.map((t) => (
+              <button
+                key={t}
+                aria-pressed={task === t}
+                disabled={busy}
+                onClick={() => {
+                  setMessage("");
+                  setTask(t);
+                }}
+              >
                 {t}
               </button>
             ))}
           </div>
+          {task !== "Fix spelling" && (
+            <label>
+              Style prompt (optional)
+              <textarea
+                rows={3}
+                value={style}
+                maxLength={styleLimit}
+                disabled={busy}
+                placeholder={
+                  task === "English → বাংলা"
+                    ? "সহজ, সাবলীল চলিত বাংলায় লিখুন।"
+                    : "Use a warm, conversational tone and short sentences."
+                }
+                onChange={(event) => setStyle(event.target.value)}
+              />
+            </label>
+          )}
           <label>
             Gemini API key (optional)
             <input
@@ -92,8 +122,8 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
           </label>
           <p>
             {apiKey.trim()
-              ? "Your key takes priority. It stays in memory until reload. Your text goes directly to Google Gemini."
-              : "Leave the field empty to use the site’s default key. Generating a suggestion sends your text through Prishtha’s server to Google Gemini."}
+              ? "Your key takes priority. It stays in memory until reload. Your text and any style prompt go directly to Google Gemini."
+              : "Leave the field empty to use the site’s default key. Your text and any style prompt go through Prishtha’s server to Google Gemini."}
           </p>
           <p>
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
@@ -102,7 +132,13 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
           </p>
           <button className="primary" disabled={busy || !draft.text.trim()} onClick={generate}>
             <Sparkles />
-            {busy ? "Reviewing…" : "Generate suggestion"}
+            {translating
+              ? busy
+                ? "Translating…"
+                : "Translate"
+              : busy
+                ? "Reviewing…"
+                : "Generate suggestion"}
           </button>
           {!draft.text.trim() && <p>Write some text first.</p>}
           {message && <p role="status">{message}</p>}

@@ -1,34 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowRight,
   Check,
-  ChevronDown,
   Download,
   Eye,
-  EyeOff,
   FileDown,
   FileText,
   FolderOpen,
-  Maximize2,
-  Minimize2,
   PenLine,
   Plus,
   Printer,
   Settings2,
   Sparkles,
-  Type,
   LetterText,
   TextCursorInput,
 } from "lucide-react";
 import type { LexicalEditor } from "lexical";
 import { MODES } from "@/features/workspace/constants/editor";
-import { Format } from "@/features/rich-text-editor/format";
 import { download } from "@/features/workspace/export";
-import type { Bar, IDraft, Mode } from "@/features/workspace/types/document";
+import type { IDraft, Mode } from "@/features/workspace/types/document";
 
 interface IToolbarProps {
   draft: IDraft;
-  bar: Bar;
-  resize: (size: Bar) => void;
   switchMode: (mode: Mode) => void;
   preview: boolean;
   toggle: () => void;
@@ -38,10 +31,9 @@ interface IToolbarProps {
   pdf: () => void;
 }
 const icons = { markdown: FileText, simple: TextCursorInput, rich: LetterText };
+
 export function Toolbar({
   draft,
-  bar,
-  resize,
   switchMode,
   preview,
   toggle,
@@ -50,147 +42,133 @@ export function Toolbar({
   editor,
   pdf,
 }: IToolbarProps) {
+  const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState("");
   const nav = useRef<HTMLElement>(null);
-  const full = bar === "full";
-  const ModeIcon = icons[draft.mode];
-  function toggleMenu(name: string) {
-    setMenu(menu === name ? "" : name);
-  }
+  const trigger = useRef<HTMLButtonElement>(null);
+
   function close() {
+    setOpen(false);
     setMenu("");
+  }
+  function toggleActions() {
+    setMenu("");
+    setOpen((value) => !value);
   }
   useEffect(() => {
     function outside(event: Event) {
       if (!nav.current?.contains(event.target as Node)) close();
     }
     function shortcut(e: KeyboardEvent) {
-      if (e.key === "Escape") close();
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "h") {
+      if (e.key === "Escape" && open) {
+        if (menu) setMenu("");
+        else {
+          close();
+          trigger.current?.focus();
+        }
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "h" &&
+        !document.querySelector("dialog[open]")
+      ) {
         e.preventDefault();
-        close();
-        resize(bar === "hidden" ? "full" : "hidden");
+        toggleActions();
+        trigger.current?.focus();
       }
     }
     window.addEventListener("pointerdown", outside);
+    window.addEventListener("focusin", outside);
     window.addEventListener("keydown", shortcut);
     return () => {
       window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("focusin", outside);
       window.removeEventListener("keydown", shortcut);
     };
-  }, [bar, resize]);
-  function tool(name: string, Icon: typeof Eye, action: () => void, active?: boolean) {
+  }, [open, menu]);
+
+  function tool(label: string, Icon: typeof Eye, action: (() => void) | "mode" | "export") {
     return (
       <button
-        aria-label={name}
-        title={name}
-        aria-pressed={active}
-        onMouseDown={(e) => e.preventDefault()}
+        key={label}
+        className="round-action"
+        title={label}
+        aria-label={label}
+        aria-expanded={typeof action === "string" ? menu === action : undefined}
         onClick={() => {
-          close();
-          action();
+          if (typeof action === "string") setMenu(menu === action ? "" : action);
+          else {
+            close();
+            action();
+          }
         }}
       >
         <Icon />
       </button>
     );
   }
-  if (bar === "hidden")
-    return (
-      <nav className="restore" ref={nav}>
-        {tool("Show toolbar", Eye, () => resize("full"))}
-      </nav>
-    );
+  const name = open ? "Close menu" : "Open menu";
   return (
-    <nav ref={nav} aria-label="Writing tools" className={"toolbar " + bar}>
-      {full && (
+    <nav className="actions" ref={nav} aria-label="Writing tools">
+      <button
+        ref={trigger}
+        className="menu-trigger"
+        aria-expanded={open}
+        aria-label={name}
+        title={name}
+        onClick={toggleActions}
+      >
+        <ArrowRight />
+      </button>
+      {open && (
         <>
-          {tool("My drafts", FolderOpen, () => show("My drafts"))}
-          {tool("New draft", Plus, create)}
-          <i />
-          <button
-            className="mode"
-            aria-label={"Editor mode: " + MODES[draft.mode]}
-            aria-expanded={menu === "mode"}
-            onClick={() => toggleMenu("mode")}
-          >
-            <ModeIcon />
-            <span>{MODES[draft.mode]}</span>
-            <ChevronDown />
-          </button>
-          {draft.mode === "rich"
-            ? tool("Formatting", Type, () => toggleMenu("format"), menu === "format")
-            : tool(preview ? "Edit source" : "Preview", preview ? PenLine : Eye, toggle, preview)}
-          <i />
-          <span className="magic">
+          <div className="action-row">
+            {tool("Writing settings", Settings2, () => show("Writing settings"))}
+            {tool("Export", Download, "export")}
             {tool("Gemini assistant", Sparkles, () => show("Gemini assistant"))}
-          </span>
-          {tool("Export", Download, () => toggleMenu("export"), menu === "export")}
-          {tool("Writing settings", Settings2, () => show("Writing settings"))}
-          <i />
-        </>
-      )}
-      {full
-        ? tool("Shrink toolbar", Minimize2, () => resize("compact"))
-        : tool("Expand toolbar", Maximize2, () => resize("full"))}
-      {tool("Hide toolbar", EyeOff, () => resize("hidden"))}
-      {full && menu && (
-        <section className={"flyout " + menu}>
-          {menu === "mode" && (
-            <>
-              {(Object.keys(MODES) as Mode[]).map((mode) => {
-                const Icon = icons[mode];
-                return (
-                  <button
-                    key={mode}
-                    onClick={() => {
-                      switchMode(mode);
-                      close();
-                    }}
-                  >
-                    <Icon />
-                    {MODES[mode]}
-                    {draft.mode === mode && <Check />}
+            {draft.mode !== "rich" &&
+              tool(preview ? "Edit source" : "Preview", preview ? PenLine : Eye, toggle)}
+            {tool("Editor mode: " + MODES[draft.mode], icons[draft.mode], "mode")}
+            {tool("New draft", Plus, create)}
+            {tool("My drafts", FolderOpen, () => show("My drafts"))}
+          </div>
+          {menu && (
+            <section className={"flyout " + menu} onClick={close}>
+              {menu === "mode" ? (
+                <>
+                  {(Object.keys(MODES) as Mode[]).map((mode) => {
+                    const Icon = icons[mode];
+                    return (
+                      <button key={mode} onClick={() => switchMode(mode)}>
+                        <Icon />
+                        {MODES[mode]}
+                        {draft.mode === mode && <Check />}
+                      </button>
+                    );
+                  })}
+                  <small>Each mode opens its last draft.</small>
+                </>
+              ) : (
+                <>
+                  <button onClick={pdf}>
+                    <FileDown />
+                    Download PDF
                   </button>
-                );
-              })}
-              <small>Each mode opens its last draft.</small>
-            </>
+                  <button onClick={() => download(draft, editor.current)}>
+                    <Download />
+                    Download .
+                    {draft.mode === "markdown" ? "md" : draft.mode === "simple" ? "txt" : "html"}
+                  </button>
+                  <button onClick={() => window.print()}>
+                    <Printer />
+                    Print / Save as PDF
+                  </button>
+                </>
+              )}
+            </section>
           )}
-          {menu === "format" && <Format editor={editor} close={close} />}
-          {menu === "export" && (
-            <>
-              <button
-                onClick={() => {
-                  close();
-                  pdf();
-                }}
-              >
-                <FileDown />
-                Download PDF
-              </button>
-              <button
-                onClick={() => {
-                  close();
-                  download(draft, editor.current);
-                }}
-              >
-                <FileText />
-                Download .
-                {draft.mode === "markdown" ? "md" : draft.mode === "simple" ? "txt" : "html"}
-              </button>
-              <button
-                onClick={() => {
-                  close();
-                  window.print();
-                }}
-              >
-                <Printer />
-                Print / Save as PDF
-              </button>
-            </>
-          )}
-        </section>
+        </>
       )}
     </nav>
   );

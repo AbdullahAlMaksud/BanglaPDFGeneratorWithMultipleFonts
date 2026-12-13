@@ -9,12 +9,11 @@ export interface IDraft {
   rich?: string;
   updated: number;
 }
-export type Bar = "full" | "compact" | "hidden";
 export interface IPreferences {
   theme: string;
   sound: string;
   scene: Scene;
   font: string;
   size: number;
-  bar: Bar;
+  collapsed?: Partial<Record<Mode, boolean>>;
 }

@@ -1,3 +1,5 @@
+import { useLayoutEffect } from "react";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { CodeNode, CodeHighlightNode } from "@lexical/code";
 import { TableNode, TableRowNode, TableCellNode } from "@lexical/table";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
@@ -15,11 +17,47 @@ import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { HeadingNode, QuoteNode } from "@lexical/rich-text";
 import { ListNode, ListItemNode } from "@lexical/list";
 import { LinkNode, AutoLinkNode } from "@lexical/link";
-import { $getRoot, type LexicalEditor } from "lexical";
+import {
+  $getRoot,
+  $getSelection,
+  $isRangeSelection,
+  KEY_DOWN_COMMAND,
+  COMMAND_PRIORITY_CRITICAL,
+  type LexicalEditor,
+} from "lexical";
 import { lexicalTheme } from "@/features/rich-text-editor/lexical-theme";
 import { CustomBlockNode } from "@/features/rich-text-editor/custom-block-node";
 import { SlashMenu } from "@/features/rich-text-editor/slash-menu";
 
+// A second key can arrive before the browser reports selectionchange after Home or End.
+// Use the visible caret so Enter or Delete cannot erase a previously selected range.
+function SyncCaret() {
+  const [editor] = useLexicalComposerContext();
+  useLayoutEffect(
+    () =>
+      editor.registerCommand(
+        KEY_DOWN_COMMAND,
+        (event) => {
+          if (!["Enter", "Backspace", "Delete"].includes(event.key) || event.isComposing)
+            return false;
+          const selection = $getSelection();
+          if (!$isRangeSelection(selection) || selection.isCollapsed()) return false;
+          const native = window.getSelection();
+          if (
+            native?.isCollapsed &&
+            native.rangeCount &&
+            editor.getRootElement()?.contains(native.anchorNode)
+          ) {
+            selection.applyDOMRange(native.getRangeAt(0));
+          }
+          return false;
+        },
+        COMMAND_PRIORITY_CRITICAL
+      ),
+    [editor]
+  );
+  return null;
+}
 interface IRichEditorProps {
   initial?: string;
   editorRef: React.RefObject<LexicalEditor | null>;
@@ -58,6 +96,7 @@ export function RichEditor({ initial, editorRef, change }: IRichEditorProps) {
         ErrorBoundary={LexicalErrorBoundary}
       />
       <HistoryPlugin />
+      <SyncCaret />
       <ListPlugin />
       <CheckListPlugin />
       <TablePlugin />

@@ -99,8 +99,7 @@ async function renderPdf(source: HTMLElement, name: string) {
       height: end - start,
       width,
       logging: false,
-      ignoreElements: (element) =>
-        element.classList.contains("scroll") || element.classList.contains("landscape"),
+      ignoreElements: (element) => element.matches(".workspace > :not(.print-page)"),
       removeContainer: true,
     });
     pdf.addImage(canvas, "PNG", 18, 18, 174, ((end - start) * 174) / width, undefined, "FAST");

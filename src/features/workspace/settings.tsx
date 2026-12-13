@@ -117,7 +117,7 @@ export function Settings({ preferences: p, settings, offline }: ISettingsProps) 
           )}
         </button>
       )}
-      <p>Ctrl / ⌘ + Shift + H hides or restores the toolbar.</p>
+      <p>Ctrl / ⌘ + Shift + H opens or closes the main menu.</p>
       <p role="status">{offline ? "Ready to write offline" : "Offline cache not ready"}</p>
     </>
   );

@@ -1,4 +1,4 @@
-import { GeminiError, requestGemini } from "@/features/workspace/gemini";
+import { GeminiError, requestGemini, tasks, styleLimit } from "@/features/workspace/gemini";
 
 export const maxDuration = 60;
 const MAX_BYTES = 160_000;
@@ -52,9 +52,11 @@ export async function POST(request: Request) {
   } catch {
     return fail("Invalid JSON.", 400);
   }
-  const { task, input } = data ?? {};
+  const { task, input, style = "" } = data ?? {};
+  if (typeof style !== "string" || style.length > styleLimit)
+    return fail("Invalid or too long style prompt.", 400);
   if (
-    (task !== "Fix spelling" && task !== "Polish writing") ||
+    !tasks.includes(task) ||
     !Array.isArray(input) ||
     !input.length ||
     !input.every((s) => typeof s === "string" && s.trim())
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
   if (!allowed(request)) return fail("Too many requests. Try again in a minute.", 429);
   try {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(53000)]);
-    const output = await requestGemini(input, task, key, signal);
+    const output = await requestGemini(input, task, key, signal, style.trim());
     return reply({ output });
   } catch (error) {
     if (error instanceof GeminiError && error.status === 429) return fail(error.message, 429);

@@ -298,41 +298,11 @@ dialog input:focus-visible {
 .workspace:has(.body.filled) > .landscape {
   opacity: 0.12;
 }
-.brand {
-  position: absolute;
-  top: 32px;
-  left: 36px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  font: 600 25px var(--serif);
-  letter-spacing: -1.1px;
-}
-.brand span {
-  width: 35px;
-  height: 35px;
-  background: url(/logo.svg) center/contain no-repeat;
-}
-.toolbar,
-.restore {
-  position: absolute;
-  top: 24px;
-  right: 30px;
-  display: flex;
-  align-items: center;
-  z-index: 3;
-}
-.toolbar,
 .flyout,
 dialog {
   background: var(--panel);
   border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
   box-shadow: var(--shadow);
-}
-.toolbar {
-  padding: 7px;
-  gap: 3px;
-  border-radius: 19px;
 }
 .workspace :is(nav, dialog, .warning) button {
   display: flex;
@@ -357,32 +327,6 @@ dialog {
   stroke-width: 1.75;
   flex: none;
 }
-.toolbar i {
-  height: 21px;
-  width: 1px;
-  background: var(--line);
-  margin: 0 6px;
-}
-.toolbar button.mode {
-  background: var(--tint);
-  padding: 0 12px;
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-}
-.mode svg:last-child {
-  width: 14px;
-}
-.magic {
-  color: var(--accent);
-}
-.restore {
-  opacity: 0.34;
-}
-.restore:hover,
-.restore:focus-within {
-  opacity: 1;
-}
 .flyout {
   position: absolute;
   right: 0;
@@ -393,10 +337,7 @@ dialog {
   max-height: calc(100dvh - 100px);
   overflow: auto;
 }
-.flyout.mode {
-  right: 39%;
-}
-.toolbar .flyout > button {
+.workspace .actions .flyout > button {
   width: 100%;
   justify-content: flex-start;
   padding: 0 11px;
@@ -411,9 +352,7 @@ dialog {
   color: var(--muted);
   padding: 8px 10px;
 }
-.flyout.format {
-  width: 276px;
-}
+
 .format-grid,
 .colors {
   display: flex;
@@ -433,31 +372,6 @@ dialog {
   border-radius: 50%;
   border: 1px solid var(--line);
 }
-.scroll {
-  position: absolute;
-  inset: 96px 0 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scroll-padding: 20px 0 90px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-}
-article {
-  max-width: 752px;
-  width: calc(100% - 72px);
-  margin: auto;
-  padding: clamp(28px, 8vh, 108px) 0 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-.title {
-  display: block;
-  width: 100%;
-  font: 500 clamp(37px, 4vw, 52px)/1.45 var(--serif);
-  letter-spacing: -0.04em;
-  outline: none;
-}
 .title::placeholder {
   color: color-mix(in srgb, var(--ink) 68%, var(--paper));
 }
@@ -467,8 +381,7 @@ article {
   gap: 13px;
   color: var(--muted);
   font-size: 13px;
-  padding: 9px 0 23px;
-  border-bottom: 1px solid var(--line);
+  line-height: 20px;
 }
 .stats span {
   display: flex;
@@ -496,10 +409,9 @@ article {
 }
 .body {
   position: relative;
-  flex: 1;
   display: flex;
   flex-direction: column;
-  margin-top: 26px;
+  isolation: isolate;
 }
 .writing,
 .hint,
@@ -601,14 +513,6 @@ a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.zen .brand,
-.zen .stats,
-.zen > .landscape {
-  display: none;
-}
-.zen .scroll {
-  top: 0;
-}
 dialog {
   margin: auto;
   color: var(--ink);
@@ -648,6 +552,7 @@ dialog p {
   font-size: 14px;
   color: var(--muted);
 }
+dialog textarea,
 dialog input[type="password"],
 select,
 .wide,
@@ -669,6 +574,28 @@ dialog input[type="checkbox"] {
 .choices {
   display: flex;
   padding: 4px;
+}
+dialog:has(.assistant-tasks) {
+  width: min(470px, 94vw);
+}
+dialog textarea {
+  min-height: 76px;
+  max-height: 28dvh;
+  resize: vertical;
+  line-height: 1.55;
+  font-family: "DM Sans Variable", "Bangla Sans", sans-serif;
+}
+.assistant-tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  font-family: "DM Sans Variable", "Bangla Sans", sans-serif;
+}
+.workspace .assistant-tasks button {
+  height: auto;
+  min-height: 38px;
+  padding: 4px;
+  font-size: 14px;
 }
 .choices button {
   flex: 1;
@@ -752,94 +679,9 @@ dialog input[type="checkbox"] {
   padding: 0;
   min-height: 0;
 }
-@media (max-width: 800px) {
-  .brand {
-    left: 20px;
-    font-size: 21px;
-  }
-  .toolbar {
-    right: 16px;
-  }
-  article {
-    width: calc(100% - 64px);
-  }
-}
 @media (max-width: 690px) {
-  .brand {
-    display: none;
-  }
-  .toolbar,
-  .restore {
-    right: 12px;
-    top: 14px;
-  }
-  .toolbar {
-    padding: 5px;
-    gap: 0;
-    border-radius: 16px;
-  }
-  .toolbar button.mode {
-    padding: 0 7px;
-    gap: 3px;
-  }
-  .toolbar i {
-    margin: 0 3px;
-  }
-  .toolbar .mode span {
-    display: none;
-  }
-  .flyout.mode {
-    right: 15%;
-  }
-  .scroll {
-    top: 78px;
-  }
-  article {
-    width: calc(100% - 44px);
-    padding-top: 4vh;
-  }
-  .stats {
-    gap: 9px;
-    font-size: 12px;
-    padding-bottom: 18px;
-  }
-  .body {
-    margin-top: 20px;
-  }
   .landscape {
     height: 26vh;
-  }
-}
-@media (max-width: 410px) {
-  .toolbar {
-    right: 8px;
-  }
-  .workspace .toolbar > button,
-  .workspace .magic button {
-    min-width: calc((100vw - 62px) / 9);
-  }
-  .toolbar i {
-    margin: 0 2px;
-  }
-  .toolbar button.mode {
-    padding: 0 4px;
-  }
-  .toolbar svg {
-    max-width: 16px;
-  }
-}
-@media (max-height: 500px) {
-  .scroll {
-    top: 72px;
-  }
-  .toolbar {
-    top: 10px;
-  }
-  .brand {
-    top: 15px;
-  }
-  article {
-    padding-top: 10px;
   }
 }
 @page {

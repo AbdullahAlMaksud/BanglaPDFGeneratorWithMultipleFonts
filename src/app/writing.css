@@ -1,87 +1,313 @@
-/* The document remains the only vertical scroller, including when the toolbar is hidden. */
+/* The header and formatting controls are outside the document's scroll area. */
+.workspace {
+  display: flex;
+  flex-direction: column;
+  --measure: min(752px, calc(100% - 64px));
+  --gutter: clamp(24px, 3vw, 52px);
+}
 .workspace .scroll {
-  inset: 0;
-  scroll-padding-block: 96px 80px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 24px 80px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .workspace article {
-  padding-top: calc(96px + clamp(28px, 8vh, 108px));
+  width: var(--measure);
+  margin: auto;
+  padding: 26px 0 0;
+  min-height: 100%;
   cursor: text;
 }
-.workspace .document-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--paper);
-}
-.workspace .body {
-  flex: 0 0 auto;
-  isolation: isolate;
-}
-.workspace .writing {
-  scroll-margin-top: 90px;
-}
-.workspace .brand {
-  z-index: 1;
-  pointer-events: none;
-}
-.workspace.zen article {
-  padding-top: clamp(10px, 4vh, 42px);
-}
-.workspace.zen .title {
-  padding-right: 48px;
-}
-.workspace.long-document article {
-  padding-top: 0;
-}
-.workspace.long-document .brand,
-.workspace.long-document .stats {
-  display: none;
-}
-.workspace.long-document .document-head {
-  padding: 10px 52px 10px 0;
+.document-head {
+  display: flex;
+  gap: 16px;
+  z-index: 10;
+  position: relative;
+  padding: 18px var(--gutter);
+  align-items: center;
   border-bottom: 1px solid var(--line);
 }
-.workspace.long-document .title {
-  font-size: clamp(22px, 2.1vw, 30px);
-  letter-spacing: -0.025em;
+.brand {
+  background: url(/logo.svg) center/contain no-repeat;
+  width: 46px;
+  height: 46px;
+  flex: none;
 }
-.workspace.long-document .restore {
-  top: 12px;
-  right: 14px;
-  opacity: 0.6;
+.document-info {
+  flex: 1;
+  min-width: 0;
 }
-.workspace.long-document .body {
-  margin-top: 16px;
+.document-info .stats {
+  overflow: hidden;
 }
-.workspace.long-document {
-  --toolbar-height: 83px;
+.workspace .title {
+  display: block;
+  font: 550 clamp(25px, 2.2vw, 32px)/1.4 var(--serif);
+  width: 100%;
+  letter-spacing: -0.035em;
+  outline: none;
+  text-overflow: ellipsis;
 }
-.workspace.long-document:has(.toolbar) .scroll {
-  top: var(--toolbar-height);
+.workspace .stats {
+  gap: 10px;
+  font-size: 12px;
+  white-space: nowrap;
 }
-/* Preserve the scroll range when a draft only just overflows the viewport. */
-.workspace.long-document:not(.zen):has(.restore) article {
-  padding-bottom: var(--toolbar-height);
-  min-height: calc(100% + 1px);
+.actions,
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-direction: row-reverse;
 }
-.workspace.long-document .toolbar {
-  top: 14px;
+.workspace .actions .menu-trigger,
+.workspace .actions .round-action {
+  height: 42px;
+  min-width: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 2px 5px #132f2606;
+}
+.workspace .actions .menu-trigger {
+  background: var(--accent);
+  color: var(--panel);
+  border-color: transparent;
+}
+.workspace .actions .menu-trigger svg {
+  width: 21px;
+  height: 21px;
+  transition: transform 0.2s;
+}
+.workspace .actions .menu-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.workspace .actions .menu-trigger:hover {
+  background: var(--accent);
+  color: var(--panel);
+  filter: brightness(1.1);
+}
+.workspace .actions .round-action:is(:hover, [aria-expanded="true"]) {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.actions .flyout {
+  right: var(--gutter);
+  top: calc(100% - 6px);
+}
+.actions .flyout.mode {
+  right: calc(var(--gutter) + 175px);
+}
+@keyframes enter-action {
+  from {
+    opacity: 0;
+    transform: translateX(42px) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .round-action {
+    animation: enter-action 0.2s cubic-bezier(0.2, 0.65, 0.32, 1) both;
+  }
+  .round-action:nth-child(2) {
+    animation-delay: 22ms;
+  }
+  .round-action:nth-child(3) {
+    animation-delay: 44ms;
+  }
+  .round-action:nth-child(4) {
+    animation-delay: 66ms;
+  }
+  .round-action:nth-child(5) {
+    animation-delay: 88ms;
+  }
+  .round-action:nth-child(6) {
+    animation-delay: 110ms;
+  }
+  .round-action:nth-child(7) {
+    animation-delay: 132ms;
+  }
+}
+.workspace .format-bar,
+.workspace .preview-tools {
+  position: relative;
+  z-index: 7;
+  width: var(--measure);
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin: 24px auto 0;
+  padding: 5px 6px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 3px 12px #14282004;
+}
+.workspace .preview-tools,
+.workspace .format-bar.collapsed {
+  margin-top: 6px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  justify-content: flex-end;
+  border: 0;
+  height: 26px;
+}
+.workspace :is(.preview-tools, .format-bar.collapsed) + .scroll article {
+  padding-top: 8px;
+}
+.workspace .preview-tools button,
+.workspace .format-bar.collapsed .fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 12px;
+  height: 26px;
+}
+.workspace .preview-tools button {
+  padding: 0 10px;
+  font-size: 12px;
+}
+.format-track {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  min-width: 0;
+}
+.format-track i {
+  height: 18px;
+  width: 1px;
+  flex: none;
+  background: var(--line);
+  margin: 0 6px;
+}
+.workspace .format-bar button {
+  min-width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.workspace .format-bar button svg {
+  width: 17px;
+  height: 17px;
+}
+.workspace .format-bar button:is(:hover, [aria-expanded="true"]:not(.fold)) {
+  color: var(--accent);
+  background: var(--tint);
+}
+.workspace .format-bar .fold {
+  color: var(--muted);
+  background: var(--paper);
+  margin-left: 5px;
+}
+.workspace .format-track button:focus-visible {
+  outline-offset: -2px;
+}
+.format-extra {
+  width: min(260px, calc(100vw - 32px));
+  max-height: calc(100dvh - 185px);
+  padding: 12px;
+}
+.format-extra .format-grid + .format-grid {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  margin-top: 6px;
+}
+@media (max-width: 960px) {
+  .document-head:has(.action-row) + :is(.format-bar, .preview-tools) {
+    visibility: hidden;
+  }
+  .action-row {
+    position: absolute;
+    right: var(--gutter);
+    top: calc(100% + 6px);
+    background: var(--paper);
+    padding: 6px;
+    border-radius: 30px;
+    box-shadow: var(--shadow);
+    z-index: 1;
+    gap: 6px;
+  }
+  .actions .flyout,
+  .actions .flyout.mode {
+    top: calc(100% + 66px);
+    right: var(--gutter);
+    max-height: calc(100dvh - 170px);
+  }
 }
 @media (max-width: 690px) {
+  .workspace {
+    --gutter: 16px;
+    --measure: calc(100% - 36px);
+  }
+  .document-head {
+    padding-block: 12px;
+    gap: 11px;
+  }
+  .brand {
+    width: 36px;
+    height: 36px;
+  }
+  .workspace .title {
+    font-size: 22px;
+  }
+  .workspace .stats {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .workspace .stats .characters,
+  .characters + b {
+    display: none;
+  }
+  .workspace .actions .round-action {
+    min-width: min(40px, calc((100vw - 80px) / 7));
+    height: min(40px, calc((100vw - 80px) / 7));
+  }
+  .workspace .actions .menu-trigger {
+    min-width: 38px;
+    height: 38px;
+  }
+  .workspace .format-bar:not(.collapsed) {
+    margin-top: 14px;
+  }
+  .workspace .format-track {
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, black 95%, transparent);
+  }
   .workspace article {
-    padding-top: calc(78px + 4vh);
+    padding-top: 21px;
   }
-  .workspace.long-document .restore {
-    top: 7px;
-    right: 9px;
-  }
-  .workspace.long-document {
-    --toolbar-height: 72px;
+}
+@media (max-width: 440px) {
+  .workspace .stats span:first-child,
+  .workspace .stats b:first-of-type {
+    display: none;
   }
 }
 @media (max-height: 500px) {
+  .document-head {
+    padding-block: 6px;
+  }
+  .workspace .stats {
+    display: none;
+  }
+  .workspace .format-bar:not(.collapsed) {
+    margin-top: 6px;
+  }
   .workspace article {
-    padding-top: 82px;
+    padding-top: 13px;
   }
 }
 /* Blocks */
