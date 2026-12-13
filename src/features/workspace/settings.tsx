@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Maximize, Minimize } from "lucide-react";
-import { FONTS, THEMES } from "@/features/workspace/constants/editor";
-import type { IPreferences } from "@/features/workspace/types/document";
+import { Maximize, Minimize, Square, Ban, Check } from "lucide-react";
+import { Scenery } from "@/features/workspace/scenery";
+import { FONTS, THEMES, SCENES } from "@/features/workspace/constants/editor";
+import type { IPreferences, Scene } from "@/features/workspace/types/document";
 
 interface ISettingsProps {
   preferences: IPreferences;
@@ -17,16 +18,53 @@ export function Settings({ preferences: p, settings, offline }: ISettingsProps) 
   }, []);
   return (
     <>
-      <label>
-        Theme
-        <select value={p.theme} onChange={(e) => settings({ theme: e.target.value })}>
-          {Object.entries(THEMES).map(([key, name]) => (
-            <option key={key} value={key}>
+      <div className="appearance">
+        <header>
+          <strong>Color theme</strong>
+          <button
+            className="pure"
+            aria-pressed={p.theme === "white-light" && p.scene === "none"}
+            onClick={() => settings({ theme: "white-light", scene: "none" })}
+          >
+            <Square fill="white" />
+            Plain white
+          </button>
+        </header>
+        <div className="swatches" role="group" aria-label="Color theme">
+          {Object.entries(THEMES).map(([theme, name]) => (
+            <button
+              key={theme}
+              aria-pressed={theme === p.theme}
+              onClick={() => settings({ theme })}
+            >
+              <span
+                data-theme={theme}
+                className={theme.endsWith("-dark") ? "swatch dark" : "swatch"}
+                aria-hidden="true"
+              >
+                {theme === p.theme ? <Check /> : "Aa"}
+              </span>
               {name}
-            </option>
+            </button>
           ))}
-        </select>
-      </label>
+        </div>
+        <strong>Vector background</strong>
+        <div className="scenes" role="group" aria-label="Vector background">
+          {(Object.keys(SCENES) as Scene[]).map((scene) => (
+            <button
+              key={scene}
+              aria-pressed={p.scene === scene}
+              onClick={() => settings({ scene })}
+            >
+              <span className="thumbnail">
+                {scene === "none" ? <Ban /> : <Scenery scene={scene} />}
+              </span>
+              {SCENES[scene]}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <label>
         Writing font
         <select value={p.font} onChange={(e) => settings({ font: e.target.value })}>
@@ -57,14 +95,7 @@ export function Settings({ preferences: p, settings, offline }: ISettingsProps) 
           <option value="bubble">Bubble</option>
         </select>
       </label>
-      <label className="row">
-        Landscape
-        <input
-          type="checkbox"
-          checked={p.scenery}
-          onChange={(e) => settings({ scenery: e.target.checked })}
-        />
-      </label>
+
       {document.fullscreenEnabled && (
         <button
           className="wide"

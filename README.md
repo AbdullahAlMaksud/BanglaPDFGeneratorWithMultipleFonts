@@ -6,7 +6,7 @@
 
 - The top-right toolbar shrinks, expands and hides. Restore it with the eye or Ctrl/Cmd + Shift + H.
 - Use the eye to preview Markdown tables, tasks, links and headings. Remote Markdown images are represented by alt text to avoid background requests. Rich text uses Lexical with a formatting menu and slash commands.
-- Settings include fullscreen, seven themes, type size, fonts, optional scenery and typing sounds.
+- Settings include fullscreen, 12 color palettes, five illustrated backgrounds, a plain white preset, type size, fonts and typing sounds.
 - Export source as Markdown, text or rich HTML. Download PDF creates A4 pages locally using browser-rendered images. Choose Print / Save as PDF for selectable text.
 - Open the app online once. Wait for “Ready to write offline” in settings before disconnecting. Reopen the same address in the same browser profile. External embeds and Gemini require connectivity. Close all app tabs to activate a cached update.
 
@@ -14,7 +14,7 @@
 
 Drafts use localStorage on the current origin. They are not synced between browsers or domains. Clearing site data deletes them. Download regular backups. Older plain and Lexical files from the same origin are imported on first use without overwriting their original keys.
 
-The Gemini assistant uses your own [Google AI Studio key](https://aistudio.google.com/apikey), held in page memory until reload. Generating a suggestion sends the draft body directly to Google. Review and save a separate copy. Google quotas and pricing apply. No shared credential belongs in the repository.
+The Gemini assistant prioritizes a personal [Google AI Studio key](https://aistudio.google.com/apikey). This key stays in page memory until reload and sends the draft body directly to Google. If the key field is empty, the text goes to the site’s Gemini endpoint and then to Google using the server key. An invalid personal key never triggers a retry on the default key. Review suggestions and save a separate copy. Google quotas and pricing apply.
 
 ## Development
 

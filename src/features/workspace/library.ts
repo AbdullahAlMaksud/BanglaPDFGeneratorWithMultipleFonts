@@ -1,4 +1,4 @@
-import { FONTS } from "@/features/workspace/constants/editor";
+import { FONTS, SCENES } from "@/features/workspace/constants/editor";
 import type { IDraft, IPreferences, Mode } from "@/features/workspace/types/document";
 
 const PREFIX = "prishtha:file:";
@@ -10,7 +10,7 @@ const MIGRATED = "prishtha:imported";
 export const defaults: IPreferences = {
   theme: "default-light",
   sound: "",
-  scenery: true,
+  scene: "lake",
   font: FONTS.Serif,
   size: 20,
   bar: "full",
@@ -71,6 +71,7 @@ export function readLibrary(storage: Storage) {
   files.sort((a, b) => b.updated - a.updated);
   const current =
     files.find((f) => f.id === storage.getItem(CURRENT)) ?? files[0] ?? emptyDraft("markdown");
+  const { scenery, scene, ...stored } = JSON.parse(storage.getItem(SETTINGS) ?? "{}");
   const preferences: IPreferences = {
     ...defaults,
     theme: storage.getItem("selectedThemeId") || defaults.theme,
@@ -78,7 +79,8 @@ export function readLibrary(storage: Storage) {
       storage.getItem("keyboardSoundEnabled") === "true"
         ? storage.getItem("keyboardSoundType") || "default"
         : "",
-    ...JSON.parse(storage.getItem(SETTINGS) ?? "{}"),
+    ...stored,
+    scene: Object.hasOwn(SCENES, scene) ? scene : scenery === false ? "none" : "lake",
   };
   return { files, current, preferences };
 }

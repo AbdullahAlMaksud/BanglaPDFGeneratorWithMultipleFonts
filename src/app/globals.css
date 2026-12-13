@@ -26,7 +26,8 @@
   font-display: swap;
 }
 :root,
-.workspace {
+.workspace,
+.swatch {
   --paper: #fafaf6;
   --ink: #293932;
   --muted: #69766f;
@@ -37,7 +38,8 @@
   --serif: "Lora Variable", "Bangla Serif", Georgia, serif;
   --shadow: 0 4px 14px #233a2c09, 0 12px 40px #233a2c09, 0 1px 3px #233a2c08;
 }
-.workspace.dark {
+.workspace.dark,
+.swatch.dark {
   color-scheme: dark;
   --paper: #202522;
   --ink: #eef3eb;
@@ -47,7 +49,7 @@
   --line: #414f47;
   --tint: #3d5047;
 }
-.workspace[data-theme="sepia-light"] {
+:is(.workspace, .swatch)[data-theme="sepia-light"] {
   --paper: #faf1df;
   --panel: #fffcf4;
   --ink: #493525;
@@ -55,32 +57,186 @@
   --tint: #f2e7cf;
   --line: #e2d3ba;
 }
-.workspace[data-theme="sakura-light"] {
+:is(.workspace, .swatch)[data-theme="sakura-light"] {
   --paper: #fff7f7;
   --ink: #402d39;
   --accent: #9c526f;
   --tint: #f8e9ef;
   --line: #eddde2;
 }
-.workspace[data-theme="nord-dark"] {
+:is(.workspace, .swatch)[data-theme="nord-dark"] {
   --paper: #2e3440;
   --panel: #3b4252;
   --line: #515a70;
   --tint: #47536a;
   --accent: #a1d7ef;
 }
-.workspace[data-theme="ocean-dark"] {
+:is(.workspace, .swatch)[data-theme="ocean-dark"] {
   --paper: #112936;
   --panel: #1c3c4d;
   --tint: #294d60;
   --line: #335463;
   --accent: #81dae4;
 }
-.workspace[data-theme="forest-dark"] {
+:is(.workspace, .swatch)[data-theme="forest-dark"] {
   --paper: #102c22;
   --panel: #214638;
   --line: #356454;
 }
+:is(.workspace, .swatch)[data-theme="white-light"] {
+  --paper: #fff;
+  --ink: #151515;
+  --muted: #636363;
+  --accent: #292929;
+  --line: #e4e4e4;
+  --tint: #f1f1f1;
+}
+:is(.workspace, .swatch)[data-theme="sky-light"] {
+  --paper: #edf6ff;
+  --ink: #20374d;
+  --muted: #546b82;
+  --accent: #256398;
+  --line: #cfdfef;
+  --tint: #dcecf9;
+}
+:is(.workspace, .swatch)[data-theme="mint-light"] {
+  --paper: #e5f6ec;
+  --ink: #153b30;
+  --accent: #136149;
+  --line: #c6e4d5;
+  --muted: #536f64;
+  --tint: #d2eedf;
+}
+:is(.workspace, .swatch)[data-theme="lilac-light"] {
+  --paper: #f2edfc;
+  --ink: #3a3054;
+  --muted: #6b6086;
+  --accent: #6c4b9a;
+  --line: #dcd1ef;
+  --tint: #e8dff9;
+}
+:is(.workspace, .swatch)[data-theme="plum-dark"] {
+  --paper: #2c2036;
+  --ink: #f7eafb;
+  --muted: #c2aecb;
+  --accent: #edb6e2;
+  --panel: #403049;
+  --line: #614568;
+  --tint: #58385f;
+}
+.workspace > svg.landscape {
+  height: clamp(175px, 23.333vw, 40vh);
+}
+dialog:has(.appearance) section > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  box-shadow: 0 0 0 10px var(--panel);
+  padding-block: 6px;
+}
+@media (max-width: 750px) {
+  .workspace > svg.landscape {
+    width: 775px;
+    right: -65px;
+    left: auto;
+    height: 181px;
+  }
+  .workspace > svg.scene-coast {
+    right: -102px;
+  }
+}
+.workspace dialog:has(.appearance) {
+  width: min(472px, 94vw);
+}
+.appearance {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.appearance strong {
+  font-weight: 600;
+}
+.workspace dialog button.pure {
+  font-size: 13px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  height: 32px;
+}
+.workspace dialog .pure svg {
+  width: 15px;
+}
+.swatches,
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.swatches {
+  margin-bottom: 6px;
+}
+.scenes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.workspace dialog :is(.swatches, .scenes) button {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  gap: 4px;
+  padding: 4px 4px 6px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  line-height: 1.4;
+}
+.workspace dialog .appearance button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 0.5px var(--accent);
+}
+.swatch,
+.thumbnail {
+  width: 100%;
+  border-radius: 7px;
+  overflow: hidden;
+  position: relative;
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  height: 32px;
+  color: var(--accent);
+  font: 600 17px var(--serif);
+  box-shadow: inset 0 0 0 1px #152b2612;
+}
+.thumbnail {
+  height: 42px;
+  color: var(--muted);
+  isolation: isolate;
+}
+.appearance .thumbnail .landscape {
+  height: 100%;
+  opacity: 1;
+  z-index: 0;
+  filter: none;
+}
+.appearance .thumbnail svg.landscape {
+  width: 148%;
+  left: -27%;
+}
+@media (max-width: 430px) {
+  dialog:has(.appearance) section {
+    padding: 16px;
+  }
+  .workspace dialog .appearance .swatches button {
+    font-size: 11px;
+    padding: 3px 0 5px;
+  }
+  .swatches,
+  .scenes {
+    gap: 5px;
+  }
+}
+
 html,
 body {
   height: 100%;
@@ -134,11 +290,11 @@ dialog input:focus-visible {
   mask-image: linear-gradient(transparent, #000 11%);
   transition: opacity 0.5s;
 }
-.dark .landscape {
+.dark > .landscape {
   opacity: 0.35;
   filter: brightness(0.68);
 }
-.workspace:has(.body.filled) .landscape {
+.workspace:has(.body.filled) > .landscape {
   opacity: 0.12;
 }
 .brand {
@@ -446,7 +602,7 @@ a {
 }
 .zen .brand,
 .zen .stats,
-.zen .landscape {
+.zen > .landscape {
   display: none;
 }
 .zen .scroll {

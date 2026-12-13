@@ -11,7 +11,7 @@ import { Panel } from "@/features/workspace/panel";
 import { Assistant } from "@/features/workspace/assistant";
 import { Settings } from "@/features/workspace/settings";
 import { Rendered, Source } from "@/features/workspace/document";
-import { Landscape } from "@/features/workspace/landscape";
+import { Scenery } from "@/features/workspace/scenery";
 import { useLibrary } from "@/features/workspace/hooks/use-library";
 import { emptyDraft } from "@/features/workspace/library";
 import { createPdf, filename } from "@/features/workspace/export";
@@ -103,7 +103,7 @@ export default function Home() {
       data-theme={p.theme}
       style={{ "--writing": p.font, "--size": p.size + "px" } as React.CSSProperties}
     >
-      {p.scenery && <Landscape />}
+      <Scenery scene={p.scene} />
       <div className="brand">
         <span />
         Prishtha

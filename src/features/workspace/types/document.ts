@@ -1,3 +1,5 @@
+import type { SCENES } from "@/features/workspace/constants/editor";
+export type Scene = keyof typeof SCENES;
 export type Mode = "markdown" | "simple" | "rich";
 export interface IDraft {
   id: string;
@@ -11,7 +13,7 @@ export type Bar = "full" | "compact" | "hidden";
 export interface IPreferences {
   theme: string;
   sound: string;
-  scenery: boolean;
+  scene: Scene;
   font: string;
   size: number;
   bar: Bar;

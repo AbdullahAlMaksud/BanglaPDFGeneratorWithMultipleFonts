@@ -152,8 +152,9 @@ function paint(canvas: HTMLCanvasElement) {
 export const Landscape = memo(function Landscape() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const observer = new ResizeObserver(() => paint(ref.current!));
-    observer.observe(ref.current!);
+    const canvas = ref.current!;
+    const observer = new ResizeObserver(() => paint(canvas));
+    observer.observe(canvas);
     return () => observer.disconnect();
   }, []);
   return <canvas ref={ref} aria-hidden="true" className="landscape" />;

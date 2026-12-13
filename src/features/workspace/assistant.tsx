@@ -77,29 +77,30 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
             ))}
           </div>
           <label>
-            Gemini API key
+            Gemini API key (optional)
             <input
               type="password"
               autoComplete="off"
-              placeholder="Paste your key"
+              disabled={busy}
+              placeholder="Leave blank to use the default key"
               value={apiKey}
-              onChange={(e) => setKey(e.target.value)}
+              onChange={(e) => {
+                setMessage("");
+                setKey(e.target.value);
+              }}
             />
           </label>
           <p>
-            Kept in memory until reload. Generating sends this draft’s body directly to Google
-            Gemini. Your original stays on this device.
+            {apiKey.trim()
+              ? "Your key takes priority. It stays in memory until reload. Your text goes directly to Google Gemini."
+              : "Leave the field empty to use the site’s default key. Generating a suggestion sends your text through Prishtha’s server to Google Gemini."}
           </p>
           <p>
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
               Get an API key
             </a>
           </p>
-          <button
-            className="primary"
-            disabled={busy || !draft.text.trim() || !apiKey.trim()}
-            onClick={generate}
-          >
+          <button className="primary" disabled={busy || !draft.text.trim()} onClick={generate}>
             <Sparkles />
             {busy ? "Reviewing…" : "Generate suggestion"}
           </button>

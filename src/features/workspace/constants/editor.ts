@@ -3,11 +3,24 @@ export const THEMES = {
   "default-light": "Mist",
   "sepia-light": "Parchment",
   "sakura-light": "Sakura",
+  "sky-light": "Sky",
+  "lilac-light": "Lilac",
+  "mint-light": "Mint",
+  "white-light": "White",
   "default-dark": "Ink",
   "nord-dark": "Nord",
   "ocean-dark": "Ocean",
   "forest-dark": "Forest",
+  "plum-dark": "Plum",
 };
+export const SCENES = {
+  none: "None",
+  lake: "Lake",
+  coast: "Coast",
+  dunes: "Dunes",
+  meadow: "Meadow",
+  skyline: "City lights",
+} as const;
 export const FONTS = {
   Serif: '"Lora Variable", "Bangla Serif", serif',
   Sans: '"DM Sans Variable", "Bangla Sans", sans-serif',
