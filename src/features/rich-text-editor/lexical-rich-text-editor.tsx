@@ -1,3 +1,8 @@
+import { CodeNode, CodeHighlightNode } from "@lexical/code";
+import { TableNode, TableRowNode, TableCellNode } from "@lexical/table";
+import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
+import { CheckListPlugin } from "@lexical/react/LexicalCheckListPlugin";
+import { HorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
@@ -34,6 +39,12 @@ export function RichEditor({ initial, editorRef, change }: IRichEditorProps) {
           LinkNode,
           AutoLinkNode,
           CustomBlockNode,
+          CodeNode,
+          CodeHighlightNode,
+          TableNode,
+          TableRowNode,
+          TableCellNode,
+          HorizontalRuleNode,
         ],
         editorState: initial,
         onError: (error) => {
@@ -43,11 +54,13 @@ export function RichEditor({ initial, editorRef, change }: IRichEditorProps) {
     >
       <RichTextPlugin
         contentEditable={<ContentEditable className="writing rich" aria-label="Document body" />}
-        placeholder={<div className="hint">Start writing or type / for commands…</div>}
+        placeholder={<div className="hint">Start writing or type / for blocks…</div>}
         ErrorBoundary={LexicalErrorBoundary}
       />
       <HistoryPlugin />
       <ListPlugin />
+      <CheckListPlugin />
+      <TablePlugin />
       <LinkPlugin />
       <SlashMenu />
       <EditorRefPlugin editorRef={editorRef} />

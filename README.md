@@ -5,6 +5,9 @@
 ## Writing
 
 - The top-right toolbar shrinks, expands and hides. Restore it with the eye or Ctrl/Cmd + Shift + H.
+- For longer drafts, the title sticks to the top and the toolbar makes room for the document. Use the eye at the top right to bring the tools back.
+- In Markdown and rich text, type / at the start of a line or after a space. Filter by name, shortcut or Bengali keyword (for example /h2, /table, /উদ্ধৃতি). Use the arrow keys with Enter or Tab, click a choice, or dismiss with Escape. The selected sample is ready to overwrite.
+- Markdown shows formatting as you write. Move out of a table to see the grid, then click a cell to edit its source. The Markdown file retains the original markup.
 - Use the eye to preview Markdown tables, tasks, links and headings. Remote Markdown images are represented by alt text to avoid background requests. Rich text uses Lexical with a formatting menu and slash commands.
 - Settings include fullscreen, 12 color palettes, five illustrated backgrounds, a plain white preset, type size, fonts and typing sounds.
 - Export source as Markdown, text or rich HTML. Download PDF creates A4 pages locally using browser-rendered images. Choose Print / Save as PDF for selectable text.

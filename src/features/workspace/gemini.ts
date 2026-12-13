@@ -8,6 +8,7 @@ interface ITextNode {
 }
 
 function segments(node: ITextNode): ITextNode[] {
+  if (node.type === "code") return [];
   if (node.type === "text" && node.text?.trim() && !((node.format || 0) & 16)) return [node];
   return node.children?.flatMap(segments) ?? [];
 }

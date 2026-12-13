@@ -18,6 +18,11 @@ import { createPdf, filename } from "@/features/workspace/export";
 import { Drafts } from "@/features/workspace/drafts";
 import { PrintPage } from "@/features/workspace/print-page";
 
+import { useWritingSpace } from "@/features/workspace/hooks/use-writing-space";
+const MarkdownEditor = dynamic(
+  () => import("@/features/blocks/markdown-editor").then((m) => m.MarkdownEditor),
+  { ssr: false }
+);
 const RichEditor = dynamic(
   () => import("@/features/rich-text-editor/lexical-rich-text-editor").then((m) => m.RichEditor),
   { ssr: false }
@@ -44,6 +49,7 @@ export default function Home() {
   const paper = useRef<HTMLDivElement>(null);
   const editor = useRef<LexicalEditor | null>(null);
   const body = useRef<HTMLDivElement>(null);
+  const { long, autoHidden, reveal } = useWritingSpace(body, current?.id);
   useKeyboardSound(!!p.sound && !panel, undefined, p.sound);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
@@ -97,6 +103,7 @@ export default function Home() {
     <main
       className={
         "workspace " +
+        (long ? "long-document " : "") +
         (p.bar === "hidden" ? "zen " : "") +
         (p.theme.endsWith("-dark") ? "dark" : "")
       }
@@ -110,8 +117,11 @@ export default function Home() {
       </div>
       <Toolbar
         draft={draft}
-        bar={p.bar}
-        resize={(bar) => settings({ bar })}
+        bar={autoHidden ? "hidden" : p.bar}
+        resize={(bar) => {
+          if (bar !== "hidden") reveal();
+          if (!autoHidden || p.bar !== bar) settings({ bar });
+        }}
         create={create}
         show={setPanel}
         editor={editor}
@@ -124,40 +134,49 @@ export default function Home() {
         pdf={pdf}
       />
       <div key={draft.id} className="scroll">
-        <article>
-          <input
-            className="title"
-            aria-label="Document title"
-            placeholder="Untitled"
-            value={draft.title}
-            onChange={(e) => edit({ title: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing)
-                body.current?.querySelector<HTMLElement>(".writing")?.focus();
-            }}
-          />
-          {!warning ? (
-            <div className="stats">
-              <span>
-                <Check />
-                Saved locally
-              </span>
-              <b />
-              {words} {words === 1 ? "word" : "words"}
-              <b />
-              {count} {count === 1 ? "character" : "characters"}
-            </div>
-          ) : (
-            <div className="warning" role="alert">
-              {warning}
-              <button onClick={saveCopy}>Save a copy</button>
-            </div>
-          )}
-          <div className={draft.text ? "body filled" : "body"} ref={body}>
+        <article
+          onClick={(e) => {
+            if (e.target === e.currentTarget)
+              body.current?.querySelector<HTMLElement>(".writing")?.focus();
+          }}
+        >
+          <header className="document-head">
+            <input
+              className="title"
+              aria-label="Document title"
+              placeholder="Untitled"
+              value={draft.title}
+              onChange={(e) => edit({ title: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing)
+                  body.current?.querySelector<HTMLElement>(".writing")?.focus();
+              }}
+            />
+            {!warning ? (
+              <div className="stats">
+                <span>
+                  <Check />
+                  Saved locally
+                </span>
+                <b />
+                {words} {words === 1 ? "word" : "words"}
+                <b />
+                {count} {count === 1 ? "character" : "characters"}
+              </div>
+            ) : (
+              <div className="warning" role="alert">
+                {warning}
+                <button onClick={saveCopy}>Save a copy</button>
+              </div>
+            )}
+          </header>
+          <div className={draft.text || draft.rich ? "body filled" : "body"} ref={body}>
             {draft.mode === "rich" ? (
               <RichEditor initial={draft.rich} editorRef={editor} change={edit} />
             ) : preview ? (
               <Rendered draft={draft} />
+            ) : draft.mode === "markdown" ? (
+              <MarkdownEditor initial={draft.text} change={(text) => edit({ text })} />
             ) : (
               <Source draft={draft} change={(text) => edit({ text })} />
             )}

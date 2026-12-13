@@ -1,0 +1,362 @@
+/* The document remains the only vertical scroller, including when the toolbar is hidden. */
+.workspace .scroll {
+  inset: 0;
+  scroll-padding-block: 96px 80px;
+}
+.workspace article {
+  padding-top: calc(96px + clamp(28px, 8vh, 108px));
+  cursor: text;
+}
+.workspace .document-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+}
+.workspace .body {
+  flex: 0 0 auto;
+  isolation: isolate;
+}
+.workspace .writing {
+  scroll-margin-top: 90px;
+}
+.workspace .brand {
+  z-index: 1;
+  pointer-events: none;
+}
+.workspace.zen article {
+  padding-top: clamp(10px, 4vh, 42px);
+}
+.workspace.zen .title {
+  padding-right: 48px;
+}
+.workspace.long-document article {
+  padding-top: 0;
+}
+.workspace.long-document .brand,
+.workspace.long-document .stats {
+  display: none;
+}
+.workspace.long-document .document-head {
+  padding: 10px 52px 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.workspace.long-document .title {
+  font-size: clamp(22px, 2.1vw, 30px);
+  letter-spacing: -0.025em;
+}
+.workspace.long-document .restore {
+  top: 12px;
+  right: 14px;
+  opacity: 0.6;
+}
+.workspace.long-document .body {
+  margin-top: 16px;
+}
+.workspace.long-document:has(.toolbar) .scroll {
+  top: 83px;
+}
+.workspace.long-document .toolbar {
+  top: 14px;
+}
+@media (max-width: 690px) {
+  .workspace article {
+    padding-top: calc(78px + 4vh);
+  }
+  .workspace.long-document .restore {
+    top: 7px;
+    right: 9px;
+  }
+  .workspace.long-document:has(.toolbar) .scroll {
+    top: 72px;
+  }
+}
+@media (max-height: 500px) {
+  .workspace article {
+    padding-top: 82px;
+  }
+}
+/* Blocks */
+.workspace .markdown-editor .cm-editor {
+  background: none;
+  outline: none;
+}
+.workspace .markdown-editor .cm-scroller {
+  overflow: visible;
+  font: inherit;
+}
+.workspace .markdown-editor .cm-content {
+  font: 400 var(--size)/1.9 var(--writing);
+  padding: 0 0 140px;
+  min-width: 0;
+  max-width: 100%;
+  outline: none;
+}
+.workspace .markdown-editor .cm-line {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.workspace .markdown-editor .cm-placeholder {
+  color: var(--muted);
+  opacity: 0.88;
+}
+.workspace
+  :is(.markdown-editor, .rich)
+  :is(.md-h1, .md-h2, .md-h3, .md-h4, .md-h5, .md-h6, h1, h2, h3, h4, h5, h6) {
+  font-weight: 650;
+  letter-spacing: -0.023em;
+  line-height: 1.45;
+  padding-block: 0.16em;
+}
+.workspace :is(.md-h1, .rich h1) {
+  font-size: 1.75em;
+}
+.workspace :is(.md-h2, .rich h2) {
+  font-size: 1.53em;
+}
+.workspace :is(.md-h3, .rich h3) {
+  font-size: 1.32em;
+}
+.workspace :is(.md-h4, .rich h4) {
+  font-size: 1.18em;
+}
+.workspace :is(.md-h5, .rich h5) {
+  font-size: 1.08em;
+}
+.workspace :is(.md-h6, .rich h6) {
+  font-size: 1em;
+  color: var(--muted);
+}
+.workspace .markdown-editor .cm-line.md-quote,
+.workspace .rich blockquote {
+  border-left: 3px solid var(--accent);
+  padding-inline: 16px;
+  background: color-mix(in srgb, var(--tint) 64%, transparent);
+  font-style: italic;
+  color: var(--ink);
+}
+.workspace .markdown-editor .cm-line:is(.md-code, .md-table),
+.workspace .rich-code {
+  display: block;
+  background: var(--tint);
+  padding: 3px 14px;
+  font:
+    0.85em/1.8 Consolas,
+    "Bangla Sans",
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workspace .rich-code {
+  padding-block: 12px;
+  border-radius: 10px;
+  margin-block: 10px;
+}
+.workspace :is(.md-grid, .rich table) {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  font-size: 0.92em;
+}
+.workspace :is(.md-grid, .rich table) :is(td, th) {
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  padding: 6px 12px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.workspace :is(.md-grid, .rich table) th {
+  background: var(--tint);
+  font-weight: 600;
+}
+.workspace .rich table p {
+  margin: 0;
+}
+.md-grid {
+  cursor: text;
+}
+.workspace .md-divider {
+  color: transparent;
+  background: linear-gradient(var(--line), var(--line)) center/100% 2px no-repeat;
+}
+.workspace .rich hr,
+.workspace .prose hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 2px solid var(--line);
+}
+.workspace .md-syntax {
+  opacity: 0.52;
+  font-weight: 400;
+  color: var(--accent);
+}
+.md-bullet,
+.md-task,
+.md-done,
+.md-divider-source {
+  color: var(--accent);
+  font-weight: 600;
+}
+.md-done {
+  text-decoration: line-through;
+}
+.md-image,
+.md-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.md-strongemphasis {
+  font-weight: 700;
+}
+.md-emphasis {
+  font-style: italic;
+}
+.md-strikethrough {
+  text-decoration: line-through;
+}
+.md-inlinecode {
+  background: var(--tint);
+  font:
+    0.86em Consolas,
+    "Bangla Sans",
+    monospace;
+  border-radius: 4px;
+}
+.rich .checklist {
+  list-style: none;
+  padding: 0;
+}
+.rich :is(.task-checked, .task-unchecked) {
+  position: relative;
+  list-style: none;
+  padding-left: 1.55em;
+}
+.rich :is(.task-checked, .task-unchecked)::before {
+  cursor: pointer;
+  content: "";
+  position: absolute;
+  top: 0.47em;
+  left: 0;
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 4px;
+  border: 1.5px solid var(--accent);
+}
+.rich .task-checked::before {
+  background: var(--accent);
+}
+.rich .task-checked::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: 0.32em;
+  top: 0.6em;
+  width: 0.32em;
+  height: 0.57em;
+  transform: rotate(45deg);
+  border: solid var(--paper);
+  border-width: 0 2px 2px 0;
+}
+.rich .task-checked {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.rich li::marker {
+  color: var(--accent);
+}
+/* Shared cursor menu */
+.block-picker {
+  position: fixed;
+  z-index: 6;
+  width: min(310px, calc(100vw - 16px));
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--panel);
+  box-shadow:
+    0 12px 38px #1428201c,
+    0 2px 6px #1428200d;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  cursor: default;
+}
+.block-picker > header,
+.block-picker > footer,
+.block-picker button,
+.block-picker footer span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.block-picker > header {
+  padding: 7px 10px 10px;
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.block-picker [role="listbox"] {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-block: 4px;
+  scrollbar-color: var(--line) transparent;
+}
+.block-picker button {
+  width: 100%;
+  padding: 8px 11px;
+  gap: 12px;
+  border-radius: 9px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 22px;
+}
+.block-picker button svg {
+  color: var(--muted);
+  stroke-width: 1.7;
+}
+.block-picker button[aria-selected="true"] {
+  background: var(--tint);
+  font-weight: 600;
+  color: var(--accent);
+}
+.block-picker button[aria-selected="true"] svg {
+  color: var(--accent);
+}
+.block-picker small {
+  margin-left: auto;
+  color: var(--muted);
+  font:
+    12px "DM Sans Variable",
+    sans-serif;
+}
+.block-picker p {
+  padding: 12px;
+  color: var(--muted);
+}
+.block-picker > footer {
+  font-size: 11px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 8px 10px 4px;
+  color: var(--muted);
+}
+.block-picker footer span {
+  gap: 4px;
+}
+@media (max-height: 440px) {
+  .block-picker > footer {
+    display: none;
+  }
+}
+
+.md-checkbox {
+  accent-color: var(--accent);
+  cursor: pointer;
+  vertical-align: middle;
+  margin-right: 0.2em;
+  width: 0.9em;
+  height: 0.9em;
+}
