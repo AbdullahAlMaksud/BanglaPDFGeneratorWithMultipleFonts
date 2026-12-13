@@ -5,7 +5,7 @@
 ## Writing
 
 - The top-right toolbar shrinks, expands and hides. Restore it with the eye or Ctrl/Cmd + Shift + H.
-- For longer drafts, the title sticks to the top and the toolbar makes room for the document. Use the eye at the top right to bring the tools back.
+- Scroll down to hide the toolbar and keep the title pinned. Scroll all the way to the top to restore the toolbar, or use the eye to show it mid-draft. Manually hiding it keeps it hidden even at the top.
 - In Markdown and rich text, type / at the start of a line or after a space. Filter by name, shortcut or Bengali keyword (for example /h2, /table, /উদ্ধৃতি). Use the arrow keys with Enter or Tab, click a choice, or dismiss with Escape. The selected sample is ready to overwrite.
 - Markdown shows formatting as you write. Move out of a table to see the grid, then click a cell to edit its source. The Markdown file retains the original markup.
 - Use the eye to preview Markdown tables, tasks, links and headings. Remote Markdown images are represented by alt text to avoid background requests. Rich text uses Lexical with a formatting menu and slash commands.

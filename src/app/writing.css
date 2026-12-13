@@ -53,8 +53,16 @@
 .workspace.long-document .body {
   margin-top: 16px;
 }
+.workspace.long-document {
+  --toolbar-height: 83px;
+}
 .workspace.long-document:has(.toolbar) .scroll {
-  top: 83px;
+  top: var(--toolbar-height);
+}
+/* Preserve the scroll range when a draft only just overflows the viewport. */
+.workspace.long-document:not(.zen):has(.restore) article {
+  padding-bottom: var(--toolbar-height);
+  min-height: calc(100% + 1px);
 }
 .workspace.long-document .toolbar {
   top: 14px;
@@ -67,8 +75,8 @@
     top: 7px;
     right: 9px;
   }
-  .workspace.long-document:has(.toolbar) .scroll {
-    top: 72px;
+  .workspace.long-document {
+    --toolbar-height: 72px;
   }
 }
 @media (max-height: 500px) {
