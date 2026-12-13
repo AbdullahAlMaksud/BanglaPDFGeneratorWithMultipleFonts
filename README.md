@@ -1,89 +1,23 @@
-# PrishthaWeb
+# Prishtha
 
-A modern, high-performance web editor built with Next.js, React 19, Tailwind CSS 4, and TypeScript. It supports both plain text editing and block-based rich text editing (powered by Slate.js and Editor.js), client-side PDF export with Bangla font support, keyboard sound typing effects, and localized file persistence.
+[Open Prishtha](https://prishtha-three.vercel.app) for a full-window, offline writing space. Type a title or start in the body. Each mode remembers its last draft. Open the folder to switch drafts, import a Markdown or plain text file, or delete a draft.
 
-## Features
+## Writing
 
-### Plain Text Editor
-- 📝 Title and description input fields.
-- 💾 Auto-save integration with local storage.
-- 🔊 Typing sound effect (toggleable) with audio pre-loading.
-- 💾 Instant export as `.txt`.
-- 📊 Character and word counters.
+- The top-right toolbar shrinks, expands and hides. Restore it with the eye or Ctrl/Cmd + Shift + H.
+- Use the eye to preview Markdown tables, tasks, links and headings. Remote Markdown images are represented by alt text to avoid background requests. Rich text uses Lexical with a formatting menu and slash commands.
+- Settings include fullscreen, seven themes, type size, fonts, optional scenery and typing sounds.
+- Export source as Markdown, text or rich HTML. Download PDF creates A4 pages locally using browser-rendered images. Choose Print / Save as PDF for selectable text.
+- Open the app online once. Wait for “Ready to write offline” in settings before disconnecting. Reopen the same address in the same browser profile. External embeds and Gemini require connectivity. Close all app tabs to activate a cached update.
 
-### Rich Text Editor
-- 💎 Rich block-based text formatting.
-- 🖋️ Supports headings, lists, quotes, tables, and alignment controls.
-- 🎨 Fine-grained text color and background color controls with opacity.
-- 👁️ Live preview panel.
-- 📄 Real-time client-side PDF generation using `@react-pdf/renderer` with support for multiple Bangla fonts.
-- 💾 Local storage auto-saving.
+## Privacy and storage
 
-## Tech Stack
-- **Framework:** Next.js 16 (App Router)
-- **Library:** React 19
-- **Styling:** Tailwind CSS 4
-- **Editors:** Slate.js & Editor.js
-- **PDF Export:** `@react-pdf/renderer`, `jsPDF`, `html2canvas`
-- **Package Manager:** Bun (Mandatory)
+Drafts use localStorage on the current origin. They are not synced between browsers or domains. Clearing site data deletes them. Download regular backups. Older plain and Lexical files from the same origin are imported on first use without overwriting their original keys.
 
-## Project Structure
+The Gemini assistant uses your own [Google AI Studio key](https://aistudio.google.com/apikey), held in page memory until reload. Generating a suggestion sends the draft body directly to Google. Review and save a separate copy. Google quotas and pricing apply. No shared credential belongs in the repository.
 
-The project follows a strictly modular layout under the `src` directory to keep files clean and maintainable (max 200 lines per component):
+## Development
 
-```
-src/
-├── app/                  # Next.js App Router (pages, layout, globals.css)
-├── components/           # UI and shared components (navbar, footer, sidebar, pdf-document)
-├── features/             # Modular feature components and helpers
-│   ├── plain-text-editor/  # Plain text editor interface and export options
-│   └── rich-text-editor/   # Slate and EditorJS interfaces, toolbars, color/font pickers
-└── shared/               # Reusable hooks, libraries, storage mechanisms, and type declarations
-    ├── hooks/            # Keyboard sounds and custom UI hooks
-    ├── lib/              # PDF helper, utility wrappers, and local storage adapters
-    └── types/            # Global type definitions
-```
+Use Node 24 and Bun. Run `bun install --frozen-lockfile`, then `bun run dev`. Run `bun run test`, `bun run lint`, `bun run typecheck` and `bun run build` before publishing. To exercise the offline cache, run `bun run start` after building and use localhost. The build generates public/sw.js from the Next.js output and local assets.
 
-## Getting Started
-
-### Prerequisites
-Make sure you have [Bun](https://bun.sh/) installed:
-```bash
-bun --version
-```
-
-### 1. Install Dependencies
-```bash
-bun install
-```
-
-### 2. Configure Bangla Fonts
-Place your Bangla font files (in `.ttf` format) under `public/fonts/`. The application expects fonts like:
-- `NotoSansBengali-Regular.ttf`
-- `SolaimanLipi.ttf`
-- `Kalpurush.ttf`
-- `AdorshoLipi.ttf`
-- `Nikosh.ttf`
-
-Check `public/fonts/README.md` for specific download links and details.
-
-### 3. Run the Development Server
-```bash
-bun dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser to test the application.
-
-## Build and Production
-
-To verify compilation and check for errors:
-```bash
-bun x tsc --noEmit
-```
-
-To create a production build:
-```bash
-bun run build
-```
-
-## License
-MIT License
+The active workspace lives in src/features/workspace. The Lexical editor and its custom blocks live in src/features/rich-text-editor. Legacy editor prototypes are retained outside the active page.

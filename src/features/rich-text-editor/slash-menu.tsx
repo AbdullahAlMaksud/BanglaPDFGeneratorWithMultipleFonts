@@ -94,7 +94,7 @@ export const SlashMenu: React.FC = () => {
     setIsOpen(false);
   }, [editor]);
 
-  const options: SlashMenuOption[] = [
+  const options = React.useMemo<SlashMenuOption[]>(()=>[
     {
       id: "paragraph",
       label: "Text",
@@ -144,7 +144,7 @@ export const SlashMenu: React.FC = () => {
       icon: Quote,
       action: () => executeAction("quote"),
     },
-  ];
+  ],[executeAction]);
 
   const checkSlash = useCallback(() => {
     editor.getEditorState().read(() => {
@@ -177,8 +177,8 @@ export const SlashMenu: React.FC = () => {
 
             // Set coordinates below the caret
             setPosition({
-              top: rect.bottom + window.scrollY + 8,
-              left: rect.left + window.scrollX,
+              top: Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 310)),
+              left: Math.max(8, Math.min(rect.left, window.innerWidth - 300)),
             });
             setIsOpen(true);
           }

@@ -1,437 +1,201 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 
-import React, { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { SettingsModal } from "@/components/common/settings-modal";
-import { SimpleTextEditor } from "@/features/plain-text-editor/simple-text-editor";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { ChevronLeft } from "lucide-react";
-import { FileSidebar } from "@/components/common/file-sidebar";
-import { 
-  listSimpleFiles, 
-  listRichFiles, 
-  loadKeyboardSoundSetting, 
-  saveKeyboardSoundSetting,
-  loadKeyboardSoundTypeSetting,
-  saveKeyboardSoundTypeSetting
-} from "@/shared/lib/local-storage";
-import { Navbar } from "@/components/common/navbar";
-import { ParticlesComponent } from "@/components/common/particles-component";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogAction,
-} from "@/components/ui/alert-dialog";
+import type { LexicalEditor } from "lexical";
+import { Check, LoaderCircle } from "lucide-react";
 
-const LexicalRichTextEditor = dynamic(
-  () =>
-    import("@/features/rich-text-editor/lexical-rich-text-editor").then((mod) => ({
-      default: mod.LexicalRichTextEditor,
-    })),
+import { useKeyboardSound } from "@/shared/hooks/use-keyboard-sound";
+import { Toolbar } from "@/features/workspace/toolbar";
+import { Panel } from "@/features/workspace/panel";
+import { Assistant } from "@/features/workspace/assistant";
+import { Settings } from "@/features/workspace/settings";
+import { Rendered, Source } from "@/features/workspace/document";
+import { Landscape } from "@/features/workspace/landscape";
+import { useLibrary } from "@/features/workspace/hooks/use-library";
+import { emptyDraft } from "@/features/workspace/library";
+import { createPdf, filename } from "@/features/workspace/export";
+import { Drafts } from "@/features/workspace/drafts";
+import { PrintPage } from "@/features/workspace/print-page";
+
+const RichEditor = dynamic(
+  () => import("@/features/rich-text-editor/lexical-rich-text-editor").then((m) => m.RichEditor),
   { ssr: false }
 );
-
-interface IEditorActions {
-  save?: () => void;
-  downloadTxt?: () => void;
-  downloadPdf?: () => void;
-  print?: () => void;
-  togglePreview?: () => void;
-  showPreview?: boolean;
-}
-
-interface ThemePreset {
-  id: string;
-  name: string;
-  className: string;
-}
-
-const THEMES: ThemePreset[] = [
-  { id: "default-light", name: "Default Light", className: "" },
-  { id: "sakura-light", name: "Sakura Light", className: "theme-sakura" },
-  { id: "sepia-light", name: "Sepia Light", className: "theme-sepia" },
-  { id: "default-dark", name: "Default Dark", className: "dark" },
-  { id: "nord-dark", name: "Nord Dark", className: "dark theme-nord" },
-  { id: "ocean-dark", name: "Ocean Dark", className: "dark theme-ocean" },
-  { id: "forest-dark", name: "Forest Dark", className: "dark theme-forest" },
-];
-
 export default function Home() {
-  const [currentSimpleFileId, setCurrentSimpleFileId] = useState<string | null>(null);
-  const [currentRichFileId, setCurrentRichFileId] = useState<string | null>(null);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("simple");
-  const [triggerVal, setTriggerVal] = useState(0); // Forces re-render of floating navbar action status
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  
-  const [alertDialog, setAlertDialog] = useState<{
-    title: string;
-    description: string;
-  } | null>(null);
+  const {
+    files,
+    current,
+    preferences: p,
+    warning,
+    open,
+    edit,
+    settings,
+    discard,
+    switchMode,
+    saveCopy,
+  } = useLibrary();
+  const [panel, setPanel] = useState("");
+  const [preview, setPreview] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [apiKey, setKey] = useState("");
+  const [exporting, setExporting] = useState(false);
 
-  const handleShowAlert = (title: string, description: string) => {
-    setAlertDialog({ title, description });
-  };
-  
-  const [promptDialog, setPromptDialog] = useState<{
-    title: string;
-    defaultValue: string;
-    onSubmit: (value: string) => void;
-  } | null>(null);
-
-  const [promptValue, setPromptValue] = useState("");
-
-  const handleShowPrompt = (
-    title: string,
-    defaultValue: string,
-    onSubmit: (value: string) => void
-  ) => {
-    setPromptValue(defaultValue);
-    setPromptDialog({ title, defaultValue, onSubmit });
-  };
-  
-  const [isNavbarPinned, setIsNavbarPinned] = useState(false);
-
-  const handleToggleNavbarPin = () => {
-    const nextPinned = !isNavbarPinned;
-    setIsNavbarPinned(nextPinned);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("navbarPinned", String(nextPinned));
-    }
-  };
-
-  const [themeId, setThemeId] = useState("default-light");
-
-  const applyTheme = (id: string) => {
-    if (typeof window === "undefined") return;
-    const currentThemeObj = THEMES.find((t) => t.id === id) || THEMES[0];
-    const doc = document.documentElement;
-
-    doc.classList.remove(
-      "dark",
-      "theme-sakura",
-      "theme-sepia",
-      "theme-nord",
-      "theme-ocean",
-      "theme-forest"
-    );
-
-    if (currentThemeObj.className) {
-      currentThemeObj.className.split(" ").forEach((cls) => {
-        if (cls) doc.classList.add(cls);
-      });
-    }
-
-    localStorage.setItem("selectedThemeId", id);
-    setThemeId(id);
-  };
-
+  const paper = useRef<HTMLDivElement>(null);
+  const editor = useRef<LexicalEditor | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useKeyboardSound(!!p.sound && !panel, undefined, p.sound);
   useEffect(() => {
-    // Theme loading
-    const savedTheme = localStorage.getItem("selectedThemeId");
-    if (savedTheme && THEMES.some((t) => t.id === savedTheme)) {
-      applyTheme(savedTheme);
-    } else {
-      applyTheme("default-light");
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      Promise.all([
+        navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready),
+        document.fonts.load('18px "Bangla Serif"'),
+        document.fonts.load('18px "Bangla Sans"'),
+      ])
+        .then(() => setOffline(true))
+        .catch(() => setOffline(false));
     }
-
-    // Sidebar Pinned State loading
-    setIsNavbarPinned(localStorage.getItem("navbarPinned") === "true");
-
-    // Sound Settings loading
-    setKeyboardSoundEnabled(loadKeyboardSoundSetting());
-    setKeyboardSoundType(loadKeyboardSoundTypeSetting());
   }, []);
-
-  const cycleTheme = () => {
-    const currentIndex = THEMES.findIndex((t) => t.id === themeId);
-    const nextIndex = (currentIndex + 1) % THEMES.length;
-    applyTheme(THEMES[nextIndex].id);
-  };
-
-  // Keyboard shortcuts: Pressing shortcuts outside edit fields triggers features
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
-      if (activeEl) {
-        const tagName = activeEl.tagName.toLowerCase();
-        const isInput =
-          tagName === "input" ||
-          tagName === "textarea" ||
-          activeEl.hasAttribute("contenteditable") ||
-          activeEl.closest("[contenteditable]");
-        if (isInput) return; // Ignore if focused inside editor or input
-      }
-
-      const key = e.key.toLowerCase();
-      if (key === "d") {
-        cycleTheme();
-      } else if (key === "s") {
+    function key(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        setIsSettingsOpen((prev) => !prev);
-      } else if (key === "p") {
-        e.preventDefault();
-        handleToggleNavbarPin();
-      } else if (key === "f") {
-        e.preventDefault();
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        } else {
-          document.exitFullscreen().catch(() => {});
-        }
-      } else if (e.key === "Escape") {
-        setIsSettingsOpen(false);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [themeId, isNavbarPinned]);
-
-  const [keyboardSoundEnabled, setKeyboardSoundEnabled] = useState(false);
-
-  const [keyboardSoundType, setKeyboardSoundType] = useState("default");
-
-  const handleToggleSound = (enabled: boolean) => {
-    setKeyboardSoundEnabled(enabled);
-    saveKeyboardSoundSetting(enabled);
-  };
-
-  const handleSelectSoundType = (type: string) => {
-    setKeyboardSoundType(type);
-    saveKeyboardSoundTypeSetting(type);
-  };
-
-  // Ref to hold the active editor actions
-  const editorActionsRef = useRef<IEditorActions>({});
-
-  // Reset actions when active tab changes
-  useEffect(() => {
-    editorActionsRef.current = {};
-    setTriggerVal((v) => v + 1);
-  }, [activeTab]);
-
-  const handleSelectFile = (id: string, type: "simple" | "rich") => {
-    if (type === "simple") {
-      const files = listSimpleFiles();
-      const file = files.find((f) => f.id === id);
-      if (file) {
-        localStorage.setItem("simpleEditor", JSON.stringify(file.content));
-        setCurrentSimpleFileId(id);
-        setActiveTab("simple");
-        setIsSheetOpen(false);
-      }
-    } else {
-      const files = listRichFiles();
-      const file = files.find((f) => f.id === id);
-      if (file) {
-        localStorage.setItem("richEditor", JSON.stringify(file.content));
-        setCurrentRichFileId(id);
-        setActiveTab("rich");
-        setIsSheetOpen(false);
+        if (!warning && !panel) setPanel("My drafts");
       }
     }
-  };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [warning, panel]);
 
-  const handleNewFile = (type: "simple" | "rich") => {
-    if (type === "simple") {
-      localStorage.setItem("simpleEditor", JSON.stringify({ title: "", description: "" }));
-      setCurrentSimpleFileId(null);
-      setActiveTab("simple");
-    } else {
-      const initial = [{ type: "paragraph", children: [{ text: "" }] }];
-      localStorage.setItem("richEditor", JSON.stringify(initial));
-      setCurrentRichFileId(null);
-      setActiveTab("rich");
+  if (!current) return <main className="loading" aria-busy="true" />;
+  const draft = current;
+  const words = draft.text.match(/\S+/gu)?.length ?? 0;
+  const count = Array.from(draft.text).length;
+  function close() {
+    setPanel("");
+  }
+  function select(file: typeof draft) {
+    open(file);
+    setPreview(false);
+    close();
+  }
+  function create() {
+    select(emptyDraft(draft.mode));
+  }
+  async function pdf() {
+    setExporting(true);
+    try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await createPdf(paper.current!, filename(draft));
+    } catch {
+      setPanel("PDF export failed");
+    } finally {
+      setExporting(false);
     }
-    setIsSheetOpen(false);
-  };
-
+  }
   return (
-    <div className="h-screen w-screen flex flex-col text-foreground overflow-hidden relative">
-      <ParticlesComponent themeId={themeId} />
-      <main className={`flex-1 overflow-hidden relative z-10 transition-all duration-300 ${isNavbarPinned ? "pr-16 md:pr-24" : "pr-0"}`}>
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="h-full w-full relative"
-        >
-          {/* Unified Floating Navbar */}
-          <Navbar
-            activeTab={activeTab}
-            setActiveTab={setActiveTab}
-            isSheetOpen={isSheetOpen}
-            setIsSheetOpen={setIsSheetOpen}
-            theme={themeId}
-            toggleTheme={cycleTheme}
-            onNewFile={handleNewFile}
-            onSave={() => editorActionsRef.current.save?.()}
-            onDownloadTxt={() => editorActionsRef.current.downloadTxt?.()}
-            onDownloadPdf={() => editorActionsRef.current.downloadPdf?.()}
-            onPrint={() => editorActionsRef.current.print?.()}
-            onTogglePreview={() => {
-              editorActionsRef.current.togglePreview?.();
-              setTriggerVal((v) => v + 1);
+    <main
+      className={
+        "workspace " +
+        (p.bar === "hidden" ? "zen " : "") +
+        (p.theme.endsWith("-dark") ? "dark" : "")
+      }
+      data-theme={p.theme}
+      style={{ "--writing": p.font, "--size": p.size + "px" } as React.CSSProperties}
+    >
+      {p.scenery && <Landscape />}
+      <div className="brand">
+        <span />
+        Prishtha
+      </div>
+      <Toolbar
+        draft={draft}
+        bar={p.bar}
+        resize={(bar) => settings({ bar })}
+        create={create}
+        show={setPanel}
+        editor={editor}
+        switchMode={(mode) => {
+          switchMode(mode);
+          setPreview(false);
+        }}
+        preview={preview}
+        toggle={() => setPreview(!preview)}
+        pdf={pdf}
+      />
+      <div key={draft.id} className="scroll">
+        <article>
+          <input
+            className="title"
+            aria-label="Document title"
+            placeholder="Untitled"
+            value={draft.title}
+            onChange={(e) => edit({ title: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing)
+                body.current?.querySelector<HTMLElement>(".writing")?.focus();
             }}
-            showPreview={editorActionsRef.current.showPreview}
-            isNavbarPinned={isNavbarPinned}
-            onToggleNavbarPin={handleToggleNavbarPin}
-            onOpenSettings={() => setIsSettingsOpen(true)}
           />
-
-          <TabsContent value="simple" className="h-full w-full outline-none data-[state=inactive]:hidden">
-            <SimpleTextEditor 
-              key={currentSimpleFileId || "new"} 
-              fileId={currentSimpleFileId}
-              onFileSaved={setCurrentSimpleFileId}
-              actionsRef={editorActionsRef}
-              keyboardSoundEnabled={keyboardSoundEnabled}
-              keyboardSoundType={keyboardSoundType}
-              onToggleSound={handleToggleSound}
-              showAlert={handleShowAlert}
-            />
-          </TabsContent>
-
-          <TabsContent value="rich" className="h-full w-full outline-none data-[state=inactive]:hidden">
-            <LexicalRichTextEditor 
-              key={currentRichFileId || "new"}
-              fileId={currentRichFileId}
-              onFileSaved={setCurrentRichFileId}
-              actionsRef={editorActionsRef}
-              keyboardSoundEnabled={keyboardSoundEnabled}
-              keyboardSoundType={keyboardSoundType}
-              onToggleSound={handleToggleSound}
-              showAlert={handleShowAlert}
-              showPrompt={handleShowPrompt}
-            />
-          </TabsContent>
-        </Tabs>
-      </main>
-
-      {/* Right side sheet / drawer for file list */}
-      <div
-        aria-hidden={!isSheetOpen}
-        className={`fixed inset-0 bg-black/40 dark:bg-black/60 z-40 transition-opacity duration-200 ${
-          isSheetOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
-        }`}
-        onClick={() => setIsSheetOpen(false)}
-      />
-
-      <aside
-        role="dialog"
-        aria-modal={isSheetOpen}
-        className={`fixed top-0 right-0 h-full z-50 bg-background shadow-2xl transform transition-transform duration-300 ${
-          isSheetOpen ? "translate-x-0" : "translate-x-full"
-        } w-72 md:w-96 border-l`}
-      >
-        <div className="flex items-center justify-between px-4 py-3 border-b">
-          <div className="font-semibold text-foreground">My Files</div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsSheetOpen(false)}
-            aria-label="Close menu"
-            className="cursor-pointer hover:bg-muted"
-          >
-            <ChevronLeft className="rotate-180 h-4 w-4 text-foreground" />
-          </Button>
-        </div>
-        <div className="h-[calc(100%-60px)]">
-           <FileSidebar 
-            isOpen={isSheetOpen}
-            onSelectFile={handleSelectFile}
-            onNewFile={handleNewFile}
-            currentFileId={activeTab === "simple" ? currentSimpleFileId : currentRichFileId}
-            showPrompt={handleShowPrompt}
-           />
-        </div>
-      </aside>
-
-      {/* App Alert Modals */}
-      {alertDialog && (
-        <AlertDialog open={!!alertDialog} onOpenChange={(open) => !open && setAlertDialog(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{alertDialog.title}</AlertDialogTitle>
-              <AlertDialogDescription>{alertDialog.description}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogAction className="cursor-pointer" onClick={() => setAlertDialog(null)}>
-                Okay
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
-
-      {/* App Prompt Modal */}
-      {promptDialog && (
-        <AlertDialog open={!!promptDialog} onOpenChange={(open) => !open && setPromptDialog(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{promptDialog.title}</AlertDialogTitle>
-              <AlertDialogDescription>
-                Please enter a name for your document below.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <div className="py-4">
-              <input
-                type="text"
-                value={promptValue}
-                onChange={(e) => setPromptValue(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md bg-transparent text-foreground outline-none border-border focus:ring-1 focus:ring-primary font-medium"
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    promptDialog.onSubmit(promptValue);
-                    setPromptDialog(null);
-                  }
-                }}
-              />
+          {!warning ? (
+            <div className="stats">
+              <span>
+                <Check />
+                Saved locally
+              </span>
+              <b />
+              {words} {words === 1 ? "word" : "words"}
+              <b />
+              {count} {count === 1 ? "character" : "characters"}
             </div>
-            <AlertDialogFooter>
-              <button
-                type="button"
-                className="px-4 py-2 border rounded-md text-sm cursor-pointer hover:bg-muted text-foreground"
-                onClick={() => setPromptDialog(null)}
-              >
-                Cancel
-              </button>
-              <AlertDialogAction
-                className="cursor-pointer"
-                onClick={() => {
-                  promptDialog.onSubmit(promptValue);
-                  setPromptDialog(null);
-                }}
-              >
-                Save
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          ) : (
+            <div className="warning" role="alert">
+              {warning}
+              <button onClick={saveCopy}>Save a copy</button>
+            </div>
+          )}
+          <div className={draft.text ? "body filled" : "body"} ref={body}>
+            {draft.mode === "rich" ? (
+              <RichEditor initial={draft.rich} editorRef={editor} change={edit} />
+            ) : preview ? (
+              <Rendered draft={draft} />
+            ) : (
+              <Source draft={draft} change={(text) => edit({ text })} />
+            )}
+          </div>
+        </article>
+      </div>
+      <PrintPage draft={draft} body={body} exporting={exporting} paper={paper} />
+      {exporting && (
+        <div role="status" className="busy">
+          <LoaderCircle />
+          Creating PDF…
+        </div>
       )}
-
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        themeId={themeId}
-        onSelectTheme={applyTheme}
-        keyboardSoundEnabled={keyboardSoundEnabled}
-        onToggleSound={handleToggleSound}
-        keyboardSoundType={keyboardSoundType}
-        onSelectSoundType={handleSelectSoundType}
-        isNavbarPinned={isNavbarPinned}
-        onToggleNavbarPin={handleToggleNavbarPin}
-        themes={THEMES}
-      />
-    </div>
+      {panel && (
+        <Panel title={panel} close={close}>
+          {panel === "Writing settings" && (
+            <Settings preferences={p} settings={settings} offline={offline} />
+          )}
+          {panel === "Gemini assistant" && (
+            <Assistant draft={draft} apiKey={apiKey} setKey={setKey} copy={select} />
+          )}
+          {panel === "My drafts" && (
+            <Drafts
+              files={files}
+              draft={draft}
+              select={select}
+              disabled={!!warning}
+              discard={(file) => {
+                discard(file);
+                setPreview(false);
+              }}
+            />
+          )}
+          {panel === "PDF export failed" && (
+            <p>Please try Print / Save as PDF from the export menu.</p>
+          )}
+        </Panel>
+      )}
+    </main>
   );
 }
-

@@ -5,14 +5,12 @@ export interface SimpleEditorData {
   description: string;
 }
 
-// Using any for blocks/content to support different editor versions (Slate vs EditorJS)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface RichEditorData {
   time?: number;
-  blocks?: any[];
+  blocks?: unknown[];
   version?: string;
   // Slate structure support
-  children?: any[]; 
+  children?: unknown[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 }
@@ -131,7 +129,7 @@ export const saveRichFile = (name: string, content: any): SavedFile<any> => {
   if (typeof window === "undefined") throw new Error("Client side only");
   
   const files = listRichFiles();
-  const newFile: SavedFile<any> = {
+  const newFile: SavedFile<unknown> = {
     id: crypto.randomUUID(),
     name: name || "Untitled Document",
     content,

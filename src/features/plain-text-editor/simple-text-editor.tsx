@@ -86,7 +86,7 @@ export const SimpleTextEditor: React.FC<ISimpleTextEditorProps> = ({
   // Enable keyboard sound
   useKeyboardSound(keyboardSoundEnabled, editorRef, keyboardSoundType);
 
-  const handleSave = () => {
+  const handleSave = React.useCallback(() => {
     import("@/shared/lib/local-storage").then(({ saveSimpleFile, updateSimpleFile }) => {
       if (fileId) {
         updateSimpleFile(fileId, { title, description });
@@ -103,7 +103,7 @@ export const SimpleTextEditor: React.FC<ISimpleTextEditorProps> = ({
         }
       }
     });
-  };
+  }, [title, description, fileId, showAlert, onFileSaved]);
 
   // Expose actions to parent component
   useEffect(() => {
@@ -117,7 +117,7 @@ export const SimpleTextEditor: React.FC<ISimpleTextEditorProps> = ({
         print: () => printSimpleDocument(title, description),
       };
     }
-  }, [title, description, fileId, actionsRef, showAlert]);
+  }, [title, description, fileId, actionsRef, showAlert, handleSave]);
 
   return (
     <div

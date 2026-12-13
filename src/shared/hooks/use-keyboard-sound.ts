@@ -38,7 +38,7 @@ export const useKeyboardSound = (
       } else {
         // Synthesize sound using AudioContext (mechanical, digital, bubble)
         if (typeof window === "undefined") return;
-        const ctx = audioContextRef.current || new (window.AudioContext || (window as any).webkitAudioContext)();
+        const ctx = audioContextRef.current || new AudioContext();
         if (!audioContextRef.current) {
           audioContextRef.current = ctx;
         }

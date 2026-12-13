@@ -53,7 +53,7 @@ export const FileSidebar: React.FC<IFileSidebarProps> = ({
   };
 
   useEffect(() => {
-    refreshFiles();
+    queueMicrotask(refreshFiles);
     const interval = setInterval(refreshFiles, 2000);
     return () => clearInterval(interval);
   }, []);
@@ -146,7 +146,7 @@ export const FileSidebar: React.FC<IFileSidebarProps> = ({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Delete File?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This will permanently delete "{file.name}". This action cannot be undone.
+                      This will permanently delete “{file.name}”. This action cannot be undone.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

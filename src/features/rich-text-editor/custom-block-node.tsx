@@ -1,4 +1,6 @@
 "use client";
+/* Local data URLs and user-supplied image hosts must bypass the Next image optimizer. */
+/* eslint-disable @next/next/no-img-element */
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -7,10 +9,10 @@ import {
   SerializedLexicalNode,
   Spread,
   $getNodeByKey,
-  $getSelection,
-  $isRangeSelection,
+
+
   DOMExportOutput,
-  LexicalEditor,
+
   DOMConversionMap,
 } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
@@ -38,17 +40,24 @@ import {
   Scissors,
 } from "lucide-react";
 
+interface IBlockData {
+  url?:string; videoId?:string; name?:string; image?:string|null; empty?:boolean;
+  handle?:string; text?:string; likes?:number; retweets?:number; question?:string;
+  options?:{text:string;votes:number}[]; totalVotes?:number; equation?:string;
+  caption?:string; header?:string; content?:string; date?:string; rows?:number;
+  cols?:number; cells?:string[][]; left?:string; right?:string;
+}
 export type SerializedCustomBlockNode = Spread<
   {
     blockType: string;
-    blockData: any;
+    blockData: IBlockData;
   },
   SerializedLexicalNode
 >;
 
 export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
   __blockType: string;
-  __blockData: any;
+  __blockData: IBlockData;
 
   static getType(): string {
     return "custom-block";
@@ -58,7 +67,7 @@ export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
     return new CustomBlockNode(node.__blockType, node.__blockData, node.__key);
   }
 
-  constructor(blockType: string, blockData: any, key?: NodeKey) {
+  constructor(blockType: string, blockData: IBlockData, key?: NodeKey) {
     super(key);
     this.__blockType = blockType;
     this.__blockData = blockData;
@@ -76,7 +85,7 @@ export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
     return false;
   }
 
-  setBlockData(blockData: any): void {
+  setBlockData(blockData: IBlockData): void {
     const writable = this.getWritable();
     writable.__blockData = blockData;
   }
@@ -108,7 +117,7 @@ export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
     return null;
   }
 
-  exportDOM(editor: LexicalEditor): DOMExportOutput {
+  exportDOM(): DOMExportOutput {
     const div = document.createElement("div");
     div.style.margin = "1.5rem 0";
     div.style.padding = "1rem";
@@ -126,7 +135,7 @@ export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
     } else if (this.__blockType === "sticky") {
       div.innerText = `[Sticky Note: "${this.__blockData.text || ""}"]`;
     } else if (this.__blockType === "poll") {
-      const opts = this.__blockData.options?.map((o: any) => `- ${o.text}: ${o.votes} votes`).join("\n") || "";
+      const opts = this.__blockData.options?.map((o) => `- ${o.text}: ${o.votes} votes`).join("\n") || "";
       div.innerText = `[Poll: "${this.__blockData.question || ""}"]\n${opts}`;
     } else if (this.__blockType === "equation") {
       div.innerText = `[Equation: ${this.__blockData.equation || ""}]`;
@@ -141,7 +150,7 @@ export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
       }
     } else if (this.__blockType === "image") {
       const img = document.createElement("img");
-      img.src = this.__blockData.url;
+      img.src = this.__blockData.url || "";
       img.style.maxWidth = "100%";
       div.appendChild(img);
       if (this.__blockData.caption) {
@@ -153,7 +162,7 @@ export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
       }
     } else if (this.__blockType === "gif") {
       const img = document.createElement("img");
-      img.src = this.__blockData.url;
+      img.src = this.__blockData.url || "";
       img.style.maxWidth = "100%";
       div.appendChild(img);
     } else if (this.__blockType === "pagebreak") {
@@ -193,11 +202,11 @@ export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
   }
 }
 
-export function $createCustomBlockNode(blockType: string, blockData: any): CustomBlockNode {
+export function $createCustomBlockNode(blockType: string, blockData: IBlockData): CustomBlockNode {
   return new CustomBlockNode(blockType, blockData);
 }
 
-export function $isCustomBlockNode(node: any): node is CustomBlockNode {
+export function $isCustomBlockNode(node: unknown): node is CustomBlockNode {
   return node instanceof CustomBlockNode;
 }
 
@@ -206,7 +215,7 @@ export function $isCustomBlockNode(node: any): node is CustomBlockNode {
 // -------------------------------------------------------------
 interface CustomBlockComponentProps {
   blockType: string;
-  blockData: any;
+  blockData: IBlockData;
   nodeKey: NodeKey;
 }
 
@@ -241,7 +250,7 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
     }
   }, [isSketchpad, blockData.image, isEditing]);
 
-  const updateNodeData = useCallback((newData: any) => {
+  const updateNodeData = useCallback((newData: IBlockData) => {
     editor.update(() => {
       const node = $getNodeByKey(nodeKey);
       if ($isCustomBlockNode(node)) {
@@ -643,7 +652,7 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
                 type="button"
                 className="relative w-full text-left overflow-hidden border border-border/50 rounded-xl p-3 text-sm transition-all hover:bg-accent hover:border-primary/20 active:scale-[0.99] cursor-pointer group flex items-center justify-between"
                 onClick={() => {
-                  const updatedOpts = blockData.options.map((o: any, i: number) => 
+                  const updatedOpts = blockData.options?.map((o, i: number) =>
                     i === idx ? { ...o, votes: o.votes + 1 } : o
                   );
                   updateNodeData({

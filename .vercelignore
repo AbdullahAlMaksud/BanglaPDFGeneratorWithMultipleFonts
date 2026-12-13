@@ -1,22 +1,11 @@
-# Vercel deployment
-
 .vercel
-
-# Environment
-
-.env\*.local
-.env.production
-
-# Build output
-
+.env*
 .next/
 out/
-
-# Dependencies
-
 node_modules/
-
-# Development
-
 .turbo/
 .eslintcache
+output/
+.playwright-cli/
+public/sw.js
+*.tsbuildinfo

@@ -1,6 +1,3 @@
-import { jsPDF } from "jspdf";
-import html2canvas from "html2canvas-pro";
-
 export const exportSimpleToPdf = async (
   title: string,
   description: string,

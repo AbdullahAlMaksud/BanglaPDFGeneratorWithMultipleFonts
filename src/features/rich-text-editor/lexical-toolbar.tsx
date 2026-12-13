@@ -136,7 +136,7 @@ export const LexicalToolbar: React.FC<ILexicalToolbarProps> = ({ showPrompt }) =
   const [isItalic, setIsItalic] = useState(false);
   const [isUnderline, setIsUnderline] = useState(false);
   const [isCode, setIsCode] = useState(false);
-  const [alignment, setAlignment] = useState("left");
+  const [, setAlignment] = useState("left");
   const [blockType, setBlockType] = useState("paragraph");
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
@@ -383,7 +383,7 @@ export const LexicalToolbar: React.FC<ILexicalToolbarProps> = ({ showPrompt }) =
       const selection = $getSelection();
       if ($isRangeSelection(selection)) {
         // Prepare initial empty states
-        let initialData: any = { empty: true };
+        let initialData: Parameters<typeof $createCustomBlockNode>[1] = { empty: true };
         if (type === "excalidraw") initialData = { image: null };
         else if (type === "sticky") initialData = { text: "" };
         else if (type === "date") initialData = { date: "" };
