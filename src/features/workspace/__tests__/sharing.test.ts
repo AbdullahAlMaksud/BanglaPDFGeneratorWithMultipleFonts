@@ -18,6 +18,7 @@ function post(bytes: Uint8Array<ArrayBuffer>, sender = origin) {
   );
 }
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -52,6 +53,29 @@ describe("Read-only links", () => {
     expect(link).not.toContain("test-token");
     file[15] ^= 1;
     await expect(readShare(fragment, signal)).rejects.toThrow();
+  });
+  it("normalizes pasted credentials and records only safe upload diagnostics", async () => {
+    vi.stubEnv("PRISHTHA_GITHUB_TOKEN", '"Bearer test-secret"');
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () =>
+      Response.json(
+        { message: "Resource not accessible by personal access token", private: "test-secret" },
+        { status: 403 }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { sealed } = await seal(source);
+    const reply = await post(sealed);
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get("Authorization")).toBe(
+      "Bearer test-secret"
+    );
+    expect(reply.status).toBe(502);
+    expect(await reply.text()).not.toContain("test-secret");
+    expect(warn).toHaveBeenCalledWith(
+      "GitHub share failed",
+      403,
+      "personal token lacks repository write access"
+    );
   });
   it("makes different link-only copies without any network request", async () => {
     vi.stubGlobal("location", { origin });

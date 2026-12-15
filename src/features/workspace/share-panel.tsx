@@ -6,6 +6,7 @@ import { Rendered } from "./document";
 
 export function SharePanel({ draft }: { draft: SharedDocument }) {
   const [configured, setConfigured] = useState<boolean>();
+  const [portable, setPortable] = useState(false);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -20,11 +21,12 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
       });
     return () => controller.abort();
   }, []);
-  async function share() {
+  async function share(linkOnly: boolean) {
     setBusy(true);
     setMessage("");
     try {
-      setLink(await createShare(draft, !configured));
+      setLink(await createShare(draft, linkOnly));
+      setPortable(linkOnly);
     } catch (error) {
       setMessage(
         error instanceof TypeError
@@ -58,9 +60,9 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
       ) : (
         <>
           <p>
-            {configured
+            {configured && !portable
               ? "Your browser encrypts a copy of the title and document before uploading it to the public shared-documents branch on GitHub. The key stays in the link. Snapshots cannot be revoked here."
-              : "GitHub upload is unavailable. For short documents, a link-only copy carries the document in the URL. Nothing is uploaded."}
+              : "A link-only copy carries the encrypted document in the URL. Creating this link works without uploading it to GitHub."}
           </p>
           {link ? (
             <>
@@ -81,7 +83,7 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
           ) : (
             <button
               className="primary"
-              onClick={share}
+              onClick={() => share(!configured)}
               disabled={busy || !(draft.title.trim() || draft.text.trim() || draft.rich)}
             >
               {configured ? <Share2 /> : <Link2 />}
@@ -91,6 +93,17 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
         </>
       )}
       {message && <p role="alert">{message}</p>}
+      {configured && !link && message && (
+        <>
+          <p>
+            For short documents, you can put the encrypted copy in the link instead. This makes no
+            further upload.
+          </p>
+          <button className="wide" disabled={busy} onClick={() => share(true)}>
+            <Link2 /> Create link-only copy
+          </button>
+        </>
+      )}
     </div>
   );
 }
