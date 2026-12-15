@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from "react";
 
 import dynamic from "next/dynamic";
 import type { EditorView } from "@codemirror/view";
+import { SharePanel, SharedReader } from "@/features/workspace/share-panel";
+import { About, PrivacyPolicy } from "@/features/workspace/information";
+import { SelectionMenu } from "@/features/workspace/selection-menu";
+import type { Task } from "@/features/workspace/gemini";
 import { captureSelection, applyRevision } from "@/features/workspace/editor-revision";
 import type { SelectionScope, RevisionResult } from "@/features/workspace/revision";
 import type { LexicalEditor } from "lexical";
@@ -55,7 +59,7 @@ export default function Home() {
   const editor = useRef<LexicalEditor | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const savedScope = useRef<{ id: string; scope?: SelectionScope } | null>(null);
+  const [initialTask, setInitialTask] = useState<Task>("Fix spelling");
   const [scope, setScope] = useState<SelectionScope>();
   const markdown = useRef<((command: MarkdownCommand) => void) | null>(null);
   useKeyboardSound(!!p.sound && !panel, undefined, p.sound);
@@ -88,19 +92,15 @@ export default function Home() {
   function editors() {
     return { body: body.current, markdown: view.current, rich: editor.current };
   }
-  function rememberSelection() {
-    savedScope.current = { id: draft.id, scope: captureSelection(draft, editors()) };
-  }
   function show(name: string) {
-    if (name === "Gemini assistant") {
-      setScope(
-        savedScope.current?.id === draft.id
-          ? savedScope.current.scope
-          : captureSelection(draft, editors())
-      );
-    }
-    savedScope.current = null;
+    setScope(undefined);
+    setInitialTask("Fix spelling");
     setPanel(name);
+  }
+  function showForSelection(task: Task, selected: SelectionScope) {
+    setScope(selected);
+    setInitialTask(task);
+    setPanel("Gemini assistant");
   }
   function replace(result: RevisionResult) {
     if (warning) throw Error("Resolve the local save warning first.");
@@ -137,6 +137,7 @@ export default function Home() {
     <main
       className={"workspace " + (p.theme.endsWith("-dark") ? "dark" : "")}
       data-theme={p.theme}
+      data-align-title={!!p.alignTitle}
       style={{ "--writing": p.font, "--size": p.size + "px" } as React.CSSProperties}
     >
       <Scenery scene={p.scene} />
@@ -183,7 +184,6 @@ export default function Home() {
           draft={draft}
           create={create}
           show={show}
-          rememberSelection={rememberSelection}
           editor={editor}
           switchMode={(mode) => {
             switchMode(mode);
@@ -218,21 +218,7 @@ export default function Home() {
               body.current?.querySelector<HTMLElement>(".writing")?.focus();
           }}
         >
-          <div
-            onBlurCapture={(event) => {
-              if (
-                event.relatedTarget instanceof Element &&
-                event.relatedTarget.closest(".actions") &&
-                !savedScope.current
-              )
-                rememberSelection();
-            }}
-            onFocusCapture={() => {
-              savedScope.current = null;
-            }}
-            className={draft.text || draft.rich ? "body filled" : "body"}
-            ref={body}
-          >
+          <div className={draft.text || draft.rich ? "body filled" : "body"} ref={body}>
             {draft.mode === "rich" ? (
               <RichEditor initial={draft.rich} editorRef={editor} change={edit} />
             ) : preview ? (
@@ -250,6 +236,14 @@ export default function Home() {
           </div>
         </article>
       </div>
+      {!panel && !exporting && (
+        <SelectionMenu
+          key={"selection-" + draft.id}
+          body={body}
+          capture={() => captureSelection(draft, editors())}
+          choose={showForSelection}
+        />
+      )}
       <PrintPage draft={draft} body={body} exporting={exporting} paper={paper} />
       {exporting && (
         <div role="status" className="busy">
@@ -257,8 +251,12 @@ export default function Home() {
           Creating PDF…
         </div>
       )}
+      <SharedReader />
       {panel && (
         <Panel title={panel} close={close}>
+          {panel === "Share document" && <SharePanel draft={draft} />}
+          {panel === "About" && <About />}
+          {panel === "Privacy policy" && <PrivacyPolicy />}
           {panel === "Writing settings" && (
             <Settings preferences={p} settings={settings} offline={offline} />
           )}
@@ -266,6 +264,7 @@ export default function Home() {
             <Assistant
               draft={draft}
               scope={scope}
+              initialTask={initialTask}
               replace={replace}
               warning={warning}
               apiKey={apiKey}

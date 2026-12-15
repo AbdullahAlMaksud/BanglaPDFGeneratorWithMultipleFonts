@@ -15,5 +15,6 @@ export interface IPreferences {
   scene: Scene;
   font: string;
   size: number;
+  alignTitle?: boolean;
   collapsed?: Partial<Record<Mode, boolean>>;
 }

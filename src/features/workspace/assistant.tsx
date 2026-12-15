@@ -6,6 +6,7 @@ import type { IDraft } from "@/features/workspace/types/document";
 interface IAssistantProps {
   draft: IDraft;
   scope?: SelectionScope;
+  initialTask: Task;
   apiKey: string;
   warning: string;
   setKey: (key: string) => void;
@@ -21,13 +22,14 @@ const suffix: Record<Task, string> = {
 export function Assistant({
   draft,
   scope,
+  initialTask,
   apiKey,
   setKey,
   copy,
   replace,
   warning,
 }: IAssistantProps) {
-  const [task, setTask] = useState<Task>("Fix spelling");
+  const [task, setTask] = useState<Task>(initialTask);
   const [style, setStyle] = useState("");
   const translating = task === "English → বাংলা" || task === "বাংলা → English";
   const [source] = useState(draft);

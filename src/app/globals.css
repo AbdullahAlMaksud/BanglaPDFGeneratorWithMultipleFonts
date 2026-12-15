@@ -1,4 +1,5 @@
 @import "./writing.css";
+@import "./menus.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @custom-variant dark (&:is(.dark *));
@@ -337,22 +338,6 @@ dialog {
   max-height: calc(100dvh - 100px);
   overflow: auto;
 }
-.workspace .actions .flyout > button {
-  width: 100%;
-  justify-content: flex-start;
-  padding: 0 11px;
-  height: 42px;
-}
-.flyout button svg:nth-child(2) {
-  margin-left: auto;
-  color: var(--accent);
-}
-.flyout small {
-  display: block;
-  color: var(--muted);
-  padding: 8px 10px;
-}
-
 .format-grid,
 .colors {
   display: flex;

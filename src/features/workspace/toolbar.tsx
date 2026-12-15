@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
-  ArrowRight,
+  Share2,
+  Info,
+  ShieldCheck,
   Check,
   Download,
+  Ellipsis,
   Eye,
   FileDown,
   FileText,
@@ -25,13 +29,21 @@ interface IToolbarProps {
   switchMode: (mode: Mode) => void;
   preview: boolean;
   toggle: () => void;
-  show: (panel: "My drafts" | "Writing settings" | "Gemini assistant") => void;
+  show: (
+    panel:
+      | "My drafts"
+      | "Writing settings"
+      | "Gemini assistant"
+      | "Privacy policy"
+      | "About"
+      | "Share document"
+  ) => void;
   create: () => void;
-  rememberSelection: () => void;
   editor: React.RefObject<LexicalEditor | null>;
   pdf: () => void;
 }
 const icons = { markdown: FileText, simple: TextCursorInput, rich: LetterText };
+const extensions = { markdown: "md", simple: "txt", rich: "html" };
 
 export function Toolbar({
   draft,
@@ -40,35 +52,13 @@ export function Toolbar({
   toggle,
   show,
   create,
-  rememberSelection,
   editor,
   pdf,
 }: IToolbarProps) {
   const [open, setOpen] = useState(false);
-  const [menu, setMenu] = useState("");
-  const nav = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-
-  function close() {
-    setOpen(false);
-    setMenu("");
-  }
-  function toggleActions() {
-    setMenu("");
-    setOpen((value) => !value);
-  }
   useEffect(() => {
-    function outside(event: Event) {
-      if (!nav.current?.contains(event.target as Node)) close();
-    }
     function shortcut(e: KeyboardEvent) {
-      if (e.key === "Escape" && open) {
-        if (menu) setMenu("");
-        else {
-          close();
-          trigger.current?.focus();
-        }
-      }
       if (
         (e.ctrlKey || e.metaKey) &&
         e.shiftKey &&
@@ -76,106 +66,115 @@ export function Toolbar({
         !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
-        if (!open) rememberSelection();
-        toggleActions();
         trigger.current?.focus();
+        setOpen((value) => !value);
       }
     }
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("focusin", outside);
     window.addEventListener("keydown", shortcut);
-    return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("focusin", outside);
-      window.removeEventListener("keydown", shortcut);
-    };
-  }, [open, menu, rememberSelection]);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
 
-  function tool(label: string, Icon: typeof Eye, action: (() => void) | "mode" | "export") {
-    return (
-      <button
-        key={label}
-        className="round-action"
-        title={label}
-        aria-label={label}
-        aria-expanded={typeof action === "string" ? menu === action : undefined}
-        onClick={() => {
-          if (typeof action === "string") setMenu(menu === action ? "" : action);
-          else {
-            close();
-            action();
-          }
-        }}
-      >
-        <Icon />
-      </button>
-    );
-  }
-  const name = open ? "Close menu" : "Open menu";
   return (
-    <nav className="actions" ref={nav} aria-label="Writing tools">
-      <button
-        ref={trigger}
-        className="menu-trigger"
-        aria-expanded={open}
-        aria-label={name}
-        title={name}
-        onPointerDown={() => {
-          if (!open) rememberSelection();
-        }}
-        onClick={toggleActions}
-      >
-        <ArrowRight />
+    <nav className="actions" aria-label="Writing tools">
+      <button className="new-draft" title="New draft" aria-label="New draft" onClick={create}>
+        <Plus />
+        <span>New</span>
       </button>
-      {open && (
-        <>
-          <div className="action-row">
-            {tool("Writing settings", Settings2, () => show("Writing settings"))}
-            {tool("Export", Download, "export")}
-            {tool("Gemini assistant", Sparkles, () => show("Gemini assistant"))}
-            {draft.mode !== "rich" &&
-              tool(preview ? "Edit source" : "Preview", preview ? PenLine : Eye, toggle)}
-            {tool("Editor mode: " + MODES[draft.mode], icons[draft.mode], "mode")}
-            {tool("New draft", Plus, create)}
-            {tool("My drafts", FolderOpen, () => show("My drafts"))}
-          </div>
-          {menu && (
-            <section className={"flyout " + menu} onClick={close}>
-              {menu === "mode" ? (
+      <Menu.Root open={open} onOpenChange={setOpen} modal={false}>
+        <Menu.Trigger
+          ref={trigger}
+          className="menu-trigger"
+          aria-label="Main menu"
+          title="Main menu"
+        >
+          <Ellipsis />
+        </Menu.Trigger>
+        <Menu.Content
+          className="main-menu glass-menu"
+          align="end"
+          sideOffset={9}
+          collisionPadding={10}
+          aria-label="Document actions"
+          onCloseAutoFocus={(event) => {
+            if (document.querySelector("dialog[open]")) event.preventDefault();
+          }}
+        >
+          <Menu.Item onSelect={() => show("My drafts")}>
+            <FolderOpen />
+            My drafts<kbd>⌘ / Ctrl S</kbd>
+          </Menu.Item>
+          <Menu.Item onSelect={() => show("Share document")}>
+            <Share2 />
+            Share document
+          </Menu.Item>
+          <Menu.Item
+            onSelect={() => show("Gemini assistant")}
+            aria-label="Gemini assistant"
+            className="ai-item"
+          >
+            <Sparkles />
+            Gemini assistant<small>Entire draft</small>
+          </Menu.Item>
+          {draft.mode !== "rich" && (
+            <Menu.Item onSelect={toggle}>
+              {preview ? (
                 <>
-                  {(Object.keys(MODES) as Mode[]).map((mode) => {
-                    const Icon = icons[mode];
-                    return (
-                      <button key={mode} onClick={() => switchMode(mode)}>
-                        <Icon />
-                        {MODES[mode]}
-                        {draft.mode === mode && <Check />}
-                      </button>
-                    );
-                  })}
-                  <small>Each mode opens its last draft.</small>
+                  <PenLine />
+                  Edit source
                 </>
               ) : (
                 <>
-                  <button onClick={pdf}>
-                    <FileDown />
-                    Download PDF
-                  </button>
-                  <button onClick={() => download(draft, editor.current)}>
-                    <Download />
-                    Download .
-                    {draft.mode === "markdown" ? "md" : draft.mode === "simple" ? "txt" : "html"}
-                  </button>
-                  <button onClick={() => window.print()}>
-                    <Printer />
-                    Print / Save as PDF
-                  </button>
+                  <Eye />
+                  Preview
                 </>
               )}
-            </section>
+            </Menu.Item>
           )}
-        </>
-      )}
+          <Menu.Separator className="divider" />
+          <Menu.Label className="group-label">Editor mode</Menu.Label>
+          <Menu.RadioGroup value={draft.mode} onValueChange={(value) => switchMode(value as Mode)}>
+            {(Object.keys(MODES) as Mode[]).map((mode) => {
+              const Icon = icons[mode];
+              return (
+                <Menu.RadioItem key={mode} value={mode}>
+                  <Icon />
+                  {MODES[mode]}
+                  <Menu.ItemIndicator>
+                    <Check />
+                  </Menu.ItemIndicator>
+                </Menu.RadioItem>
+              );
+            })}
+          </Menu.RadioGroup>
+          <Menu.Separator className="divider" />
+          <Menu.Label className="group-label">Export</Menu.Label>
+          <Menu.Item onSelect={pdf}>
+            <FileDown />
+            Download PDF
+          </Menu.Item>
+          <Menu.Item onSelect={() => download(draft, editor.current)}>
+            <Download />
+            Download .{extensions[draft.mode]}
+          </Menu.Item>
+          <Menu.Item onSelect={() => window.print()}>
+            <Printer />
+            Print / Save as PDF
+          </Menu.Item>
+          <Menu.Separator className="divider" />
+          <Menu.Item onSelect={() => show("Writing settings")}>
+            <Settings2 />
+            Writing settings
+          </Menu.Item>
+          <Menu.Item onSelect={() => show("About")}>
+            <Info />
+            About
+          </Menu.Item>
+          <Menu.Item onSelect={() => show("Privacy policy")}>
+            <ShieldCheck />
+            Privacy policy
+          </Menu.Item>
+        </Menu.Content>
+      </Menu.Root>
     </nav>
   );
 }

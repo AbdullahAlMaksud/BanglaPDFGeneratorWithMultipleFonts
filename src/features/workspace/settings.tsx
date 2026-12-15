@@ -18,6 +18,17 @@ export function Settings({ preferences: p, settings, offline }: ISettingsProps) 
   }, []);
   return (
     <>
+      <div className="title-settings">
+        <strong>Title position</strong>
+        <div className="choices" role="group" aria-label="Title position">
+          <button aria-pressed={!p.alignTitle} onClick={() => settings({ alignTitle: false })}>
+            Beside logo
+          </button>
+          <button aria-pressed={!!p.alignTitle} onClick={() => settings({ alignTitle: true })}>
+            Align with text
+          </button>
+        </div>
+      </div>
       <div className="appearance">
         <header>
           <strong>Color theme</strong>
