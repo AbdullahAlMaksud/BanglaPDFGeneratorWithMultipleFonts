@@ -17,9 +17,9 @@
 
 Drafts use localStorage on the current origin. They are not synced between browsers or domains. Clearing site data deletes them. Download regular backups. Older plain and Lexical files from the same origin are imported on first use without overwriting their original keys.
 
-The Gemini assistant can fix spelling, polish writing or translate between English and Bengali. For translation and polishing, enter an optional style prompt in either language (up to 1,200 characters). Review the result before saving it as a new draft. The title and API key stay out of the prompt.
+The Gemini assistant can fix spelling, polish writing or translate between English and Bengali. For translation and polishing, enter an optional style prompt in either language (up to 1,200 characters). Select text in the editor before opening the arrow menu and choosing Gemini. With a selection, only that passage is sent. With a caret, Gemini processes the body. Code blocks and inline code in rich text are skipped. Review the result and choose Replace selection, Replace entire text or Save as new draft. A separate draft keeps the surrounding text. Long passages can take several requests. Nothing is applied until every part is ready. The title and API key stay out of the prompt.
 
-The Gemini assistant prioritizes a personal [Google AI Studio key](https://aistudio.google.com/apikey). This key stays in page memory until reload and sends the draft body and any style prompt directly to Google. If the key field is empty, the text goes to the site’s Gemini endpoint and then to Google using the server key. An invalid personal key never triggers a retry on the default key. Review suggestions and save a separate copy. Google quotas and pricing apply.
+The Gemini assistant prioritizes a personal [Google AI Studio key](https://aistudio.google.com/apikey). This key stays in page memory until reload and sends the chosen text and any style prompt directly to Google. If the key field is empty, the text goes to the site’s Gemini endpoint and then to Google using the server key. An invalid personal key never triggers a retry on the default key. Review suggestions and save a separate copy. Google quotas and pricing apply.
 
 ## Development
 

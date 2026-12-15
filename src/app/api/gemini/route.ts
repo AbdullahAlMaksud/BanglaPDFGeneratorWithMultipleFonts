@@ -69,7 +69,17 @@ export async function POST(request: Request) {
     const output = await requestGemini(input, task, key, signal, style.trim());
     return reply({ output });
   } catch (error) {
-    if (error instanceof GeminiError && error.status === 429) return fail(error.message, 429);
+    if (error instanceof GeminiError) {
+      if (error.status === 429 || error.status === 422) return fail(error.message, error.status);
+      if (error.status === 403)
+        return fail(
+          "The site’s Gemini key was rejected. Check its access or enter your own key.",
+          502
+        );
+      if (error.status === 404) return fail(error.message, 502);
+    }
+    if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name))
+      return fail("Gemini timed out. Try a shorter selection.", 504);
     return fail("Default Gemini is unavailable. Try again later or enter your own key.", 502);
   }
 }

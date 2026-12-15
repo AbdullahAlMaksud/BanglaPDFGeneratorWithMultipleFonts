@@ -575,8 +575,67 @@ dialog input[type="checkbox"] {
   display: flex;
   padding: 4px;
 }
-dialog:has(.assistant-tasks) {
-  width: min(470px, 94vw);
+dialog:has(.assistant) {
+  width: min(490px, 94vw);
+}
+dialog .assistant {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.assistant .scope-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+.assistant .scope-label svg {
+  width: 17px;
+  height: 17px;
+}
+.assistant .scope-label small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.assistant .sample {
+  font: 400 16px/1.65 var(--serif);
+  color: var(--ink);
+  max-height: 18dvh;
+}
+.assistant .original {
+  margin-top: -6px;
+}
+.assistant .suggestion {
+  background: var(--tint);
+  max-height: 26dvh;
+}
+.assistant .privacy {
+  font-size: 13px;
+}
+.assistant .privacy a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.assistant [role="status"] {
+  padding: 10px 12px;
+  background: var(--tint);
+  color: var(--ink);
+  border-radius: 10px;
+}
+.workspace dialog .assistant .row button {
+  padding-inline: 10px;
+}
+@media (max-width: 440px) {
+  dialog:has(.assistant) section {
+    padding: 16px;
+    gap: 12px;
+  }
+  .assistant .row {
+    gap: 4px;
+  }
+  .assistant .scope-label small {
+    font-size: 11px;
+  }
 }
 dialog textarea {
   min-height: 76px;

@@ -27,6 +27,7 @@ interface IToolbarProps {
   toggle: () => void;
   show: (panel: "My drafts" | "Writing settings" | "Gemini assistant") => void;
   create: () => void;
+  rememberSelection: () => void;
   editor: React.RefObject<LexicalEditor | null>;
   pdf: () => void;
 }
@@ -39,6 +40,7 @@ export function Toolbar({
   toggle,
   show,
   create,
+  rememberSelection,
   editor,
   pdf,
 }: IToolbarProps) {
@@ -74,6 +76,7 @@ export function Toolbar({
         !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
+        if (!open) rememberSelection();
         toggleActions();
         trigger.current?.focus();
       }
@@ -86,7 +89,7 @@ export function Toolbar({
       window.removeEventListener("focusin", outside);
       window.removeEventListener("keydown", shortcut);
     };
-  }, [open, menu]);
+  }, [open, menu, rememberSelection]);
 
   function tool(label: string, Icon: typeof Eye, action: (() => void) | "mode" | "export") {
     return (
@@ -117,6 +120,9 @@ export function Toolbar({
         aria-expanded={open}
         aria-label={name}
         title={name}
+        onPointerDown={() => {
+          if (!open) rememberSelection();
+        }}
         onClick={toggleActions}
       >
         <ArrowRight />

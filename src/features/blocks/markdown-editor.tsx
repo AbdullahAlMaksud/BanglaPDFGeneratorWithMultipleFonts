@@ -64,11 +64,12 @@ function finishBlock(view: EditorView) {
   return true;
 }
 interface IMarkdownEditorProps {
+  viewRef: React.RefObject<EditorView | null>;
   commandRef: React.RefObject<((command: MarkdownCommand) => void) | null>;
   initial: string;
   change: (text: string) => void;
 }
-export function MarkdownEditor({ initial, change, commandRef }: IMarkdownEditorProps) {
+export function MarkdownEditor({ initial, change, commandRef, viewRef }: IMarkdownEditorProps) {
   const [trigger, setTrigger] = useState<ITrigger | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const latest = useRef(change);
@@ -108,12 +109,14 @@ export function MarkdownEditor({ initial, change, commandRef }: IMarkdownEditorP
         }),
       ],
     });
+    viewRef.current = view;
     commandRef.current = (command) => formatMarkdown(view, command);
     return () => {
+      viewRef.current = null;
       commandRef.current = null;
       view.destroy();
     };
-  }, [commandRef]);
+  }, [commandRef, viewRef]);
   return (
     <>
       <div ref={root} className="markdown-editor" />

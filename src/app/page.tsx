@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import dynamic from "next/dynamic";
+import type { EditorView } from "@codemirror/view";
+import { captureSelection, applyRevision } from "@/features/workspace/editor-revision";
+import type { SelectionScope, RevisionResult } from "@/features/workspace/revision";
 import type { LexicalEditor } from "lexical";
 import { Check, LoaderCircle } from "lucide-react";
 
@@ -13,7 +16,7 @@ import { Settings } from "@/features/workspace/settings";
 import { Rendered, Source } from "@/features/workspace/document";
 import { Scenery } from "@/features/workspace/scenery";
 import { useLibrary } from "@/features/workspace/hooks/use-library";
-import { emptyDraft } from "@/features/workspace/library";
+import { emptyDraft, isCurrentDraft } from "@/features/workspace/library";
 import { createPdf, filename } from "@/features/workspace/export";
 import { Drafts } from "@/features/workspace/drafts";
 import { PrintPage } from "@/features/workspace/print-page";
@@ -51,6 +54,9 @@ export default function Home() {
   const paper = useRef<HTMLDivElement>(null);
   const editor = useRef<LexicalEditor | null>(null);
   const body = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const savedScope = useRef<{ id: string; scope?: SelectionScope } | null>(null);
+  const [scope, setScope] = useState<SelectionScope>();
   const markdown = useRef<((command: MarkdownCommand) => void) | null>(null);
   useKeyboardSound(!!p.sound && !panel, undefined, p.sound);
   useEffect(() => {
@@ -79,6 +85,32 @@ export default function Home() {
   const draft = current;
   const words = draft.text.match(/\S+/gu)?.length ?? 0;
   const count = Array.from(draft.text).length;
+  function editors() {
+    return { body: body.current, markdown: view.current, rich: editor.current };
+  }
+  function rememberSelection() {
+    savedScope.current = { id: draft.id, scope: captureSelection(draft, editors()) };
+  }
+  function show(name: string) {
+    if (name === "Gemini assistant") {
+      setScope(
+        savedScope.current?.id === draft.id
+          ? savedScope.current.scope
+          : captureSelection(draft, editors())
+      );
+    }
+    savedScope.current = null;
+    setPanel(name);
+  }
+  function replace(result: RevisionResult) {
+    if (warning) throw Error("Resolve the local save warning first.");
+    if (!isCurrentDraft(draft))
+      throw Error("This draft changed in another tab. Save the suggestion as a new draft.");
+    if (!applyRevision(draft, scope, result, editors(), edit))
+      throw Error("The editor changed. Select the text and try again.");
+    setPreview(false);
+    close();
+  }
   function close() {
     setPanel("");
   }
@@ -150,7 +182,8 @@ export default function Home() {
         <Toolbar
           draft={draft}
           create={create}
-          show={setPanel}
+          show={show}
+          rememberSelection={rememberSelection}
           editor={editor}
           switchMode={(mode) => {
             switchMode(mode);
@@ -185,13 +218,28 @@ export default function Home() {
               body.current?.querySelector<HTMLElement>(".writing")?.focus();
           }}
         >
-          <div className={draft.text || draft.rich ? "body filled" : "body"} ref={body}>
+          <div
+            onBlurCapture={(event) => {
+              if (
+                event.relatedTarget instanceof Element &&
+                event.relatedTarget.closest(".actions") &&
+                !savedScope.current
+              )
+                rememberSelection();
+            }}
+            onFocusCapture={() => {
+              savedScope.current = null;
+            }}
+            className={draft.text || draft.rich ? "body filled" : "body"}
+            ref={body}
+          >
             {draft.mode === "rich" ? (
               <RichEditor initial={draft.rich} editorRef={editor} change={edit} />
             ) : preview ? (
               <Rendered draft={draft} />
             ) : draft.mode === "markdown" ? (
               <MarkdownEditor
+                viewRef={view}
                 commandRef={markdown}
                 initial={draft.text}
                 change={(text) => edit({ text })}
@@ -215,7 +263,15 @@ export default function Home() {
             <Settings preferences={p} settings={settings} offline={offline} />
           )}
           {panel === "Gemini assistant" && (
-            <Assistant draft={draft} apiKey={apiKey} setKey={setKey} copy={select} />
+            <Assistant
+              draft={draft}
+              scope={scope}
+              replace={replace}
+              warning={warning}
+              apiKey={apiKey}
+              setKey={setKey}
+              copy={select}
+            />
           )}
           {panel === "My drafts" && (
             <Drafts

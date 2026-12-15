@@ -94,8 +94,11 @@ export function persist(draft: IDraft, previous?: IDraft) {
   localStorage.setItem(LAST + draft.mode, draft.id);
 }
 export const lastOpened = (mode: Mode) => localStorage.getItem(LAST + mode);
+export function isCurrentDraft(file: IDraft) {
+  return localStorage.getItem(PREFIX + file.id) === JSON.stringify(file);
+}
 export function removeDraft(file: IDraft) {
-  if (localStorage.getItem(PREFIX + file.id) !== JSON.stringify(file)) throw Error("File changed");
+  if (!isCurrentDraft(file)) throw Error("File changed");
   localStorage.removeItem(PREFIX + file.id);
 }
 export const remember = (prefs: IPreferences) =>

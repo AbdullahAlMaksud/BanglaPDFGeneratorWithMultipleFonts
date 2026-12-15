@@ -1,70 +1,141 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
-import { revise, tasks, styleLimit, type Task } from "@/features/workspace/gemini";
+import { Sparkles, TextSelect, FileText, Replace, Languages } from "lucide-react";
+import { generateRevision, tasks, styleLimit, type Task } from "@/features/workspace/gemini";
+import { prepareRevision, type SelectionScope, type RevisionResult } from "./revision";
 import type { IDraft } from "@/features/workspace/types/document";
 interface IAssistantProps {
   draft: IDraft;
+  scope?: SelectionScope;
   apiKey: string;
+  warning: string;
   setKey: (key: string) => void;
   copy: (draft: IDraft) => void;
+  replace: (result: RevisionResult) => void;
 }
-export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
+const suffix: Record<Task, string> = {
+  "Fix spelling": "Corrected",
+  "Polish writing": "Polished",
+  "English → বাংলা": "বাংলা",
+  "বাংলা → English": "English",
+};
+export function Assistant({
+  draft,
+  scope,
+  apiKey,
+  setKey,
+  copy,
+  replace,
+  warning,
+}: IAssistantProps) {
   const [task, setTask] = useState<Task>("Fix spelling");
   const [style, setStyle] = useState("");
   const translating = task === "English → বাংলা" || task === "বাংলা → English";
-  const suffix: Record<Task, string> = {
-    "Fix spelling": "Corrected",
-    "Polish writing": "Polished",
-    "English → বাংলা": "বাংলা",
-    "বাংলা → English": "English",
-  };
-  const [result, setResult] = useState<IDraft | null>(null);
+  const [source] = useState(draft);
+  const [plan] = useState(() => prepareRevision(draft, scope));
+  const [result, setResult] = useState<RevisionResult | null>(null);
   const [message, setMessage] = useState("");
+  const [progress, setProgress] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  const problem =
+    scope?.kind === "unavailable"
+      ? scope.message
+      : !plan.input.length
+        ? scope
+          ? "Select some editable text. Code and blank spaces are skipped."
+          : "Write some text first. Code blocks are skipped."
+        : "";
   useEffect(() => () => pending.current?.abort(), []);
   async function generate() {
     if (!navigator.onLine) return setMessage("Connect to the internet to use Gemini.");
+    if (busy || problem) return;
     setMessage("");
     setBusy(true);
     const controller = new AbortController();
     pending.current = controller;
-    const timer = setTimeout(() => controller.abort(), 60000);
+    setProgress("");
     try {
-      const next = await revise(draft, task, apiKey, controller.signal, style);
-      if (next.text === draft.text) setMessage("Gemini suggested no changes.");
+      const next = await generateRevision(
+        plan,
+        task,
+        apiKey,
+        controller.signal,
+        style,
+        (step, total) => {
+          if (total > 1) setProgress(" " + step + " / " + total);
+        }
+      );
+      if (next.suggestion === plan.original)
+        setMessage(
+          translating
+            ? "Gemini returned the original text. Check the translation direction."
+            : "Gemini suggested no changes."
+        );
       else setResult(next);
     } catch (error) {
       setMessage(
         controller.signal.aborted
-          ? "Request timed out. Try again."
+          ? "Request timed out. Try a shorter selection."
           : error instanceof TypeError
             ? "Could not reach Gemini. Check your connection."
             : (error as Error).message
       );
     } finally {
-      clearTimeout(timer);
+      setProgress("");
       setBusy(false);
     }
   }
+  function apply() {
+    if (!result) return;
+    if (source.id !== draft.id || source.text !== draft.text || source.rich !== draft.rich)
+      return setMessage("The draft changed. Reopen Gemini to review the latest text.");
+    try {
+      replace(result);
+    } catch (error) {
+      setMessage((error as Error).message);
+    }
+  }
   return (
-    <>
+    <div className="assistant">
+      <div className="scope-label">
+        {scope ? <TextSelect /> : <FileText />}
+        <strong>{scope ? "Selected text" : "Entire draft"}</strong>
+        {plan.original && (
+          <small>{Array.from(plan.original).length.toLocaleString()} characters</small>
+        )}
+      </div>
+      {(scope || result) && plan.original && (
+        <p className="sample original" aria-label="Original">
+          {plan.original}
+        </p>
+      )}
       {result ? (
         <>
-          <label>Original</label>
-          <p className="sample">{draft.text}</p>
-          <label>{translating ? "Translation" : "Suggestion"}</label>
-          <p className="sample">{result.text}</p>
+          <strong>{translating ? "Translation" : "Suggestion"}</strong>
+          <p className="sample suggestion" aria-label="Result">
+            {result.suggestion}
+          </p>
+          <button className="primary" disabled={!!warning} onClick={apply}>
+            <Replace />
+            {scope ? "Replace selection" : "Replace entire text"}
+          </button>
           <div className="row">
-            <button onClick={() => setResult(null)}>Discard</button>
             <button
-              className="primary"
+              onClick={() => {
+                setResult(null);
+                setMessage("");
+              }}
+            >
+              Discard
+            </button>
+            <button
+              disabled={!!warning}
               onClick={() =>
                 copy({
-                  ...result,
+                  ...result.draft,
                   id: crypto.randomUUID(),
                   updated: Date.now(),
-                  title: (draft.title || "Untitled") + " — " + suffix[task],
+                  title: (source.title || "Untitled") + " — " + suffix[task],
                 })
               }
             >
@@ -93,7 +164,7 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
             <label>
               Style prompt (optional)
               <textarea
-                rows={3}
+                rows={2}
                 value={style}
                 maxLength={styleLimit}
                 disabled={busy}
@@ -120,18 +191,17 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
               }}
             />
           </label>
-          <p>
+          <p className="privacy">
             {apiKey.trim()
-              ? "Your key takes priority. It stays in memory until reload. Your text and any style prompt go directly to Google Gemini."
-              : "Leave the field empty to use the site’s default key. Your text and any style prompt go through Prishtha’s server to Google Gemini."}
-          </p>
-          <p>
+              ? "Using your key directly. It stays in memory until reload."
+              : "Using the site’s key via Prishtha."}{" "}
+            {scope ? "Only the selected text" : "The draft body"} and any style prompt go to Gemini.{" "}
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
-              Get an API key
+              Get a key
             </a>
           </p>
-          <button className="primary" disabled={busy || !draft.text.trim()} onClick={generate}>
-            <Sparkles />
+          <button className="primary" disabled={busy || !!problem || !!warning} onClick={generate}>
+            {translating ? <Languages /> : <Sparkles />}
             {translating
               ? busy
                 ? "Translating…"
@@ -139,11 +209,11 @@ export function Assistant({ draft, apiKey, setKey, copy }: IAssistantProps) {
               : busy
                 ? "Reviewing…"
                 : "Generate suggestion"}
+            {progress}
           </button>
-          {!draft.text.trim() && <p>Write some text first.</p>}
-          {message && <p role="status">{message}</p>}
         </>
       )}
-    </>
+      {(warning || problem || message) && <p role="status">{warning || problem || message}</p>}
+    </div>
   );
 }
