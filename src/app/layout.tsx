@@ -4,7 +4,7 @@ import "@fontsource-variable/lora";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Prishtha — Offline writing",
+  title: "Prishtha - Offline writing",
   description: "A quiet place to write in Markdown, plain text and rich text.",
   icons: { icon: "/logo.svg", apple: "/icon-192.png" },
   manifest: "/manifest.webmanifest",
