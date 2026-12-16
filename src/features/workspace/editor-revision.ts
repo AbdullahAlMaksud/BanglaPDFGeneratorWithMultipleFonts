@@ -1,4 +1,7 @@
 import {
+  $createParagraphNode,
+  $createTextNode,
+  $getRoot,
   $createRangeSelectionFromDom,
   $getSelection,
   $isRangeSelection,
@@ -90,19 +93,44 @@ export function captureSelection(
   return range ? unavailable : undefined;
 }
 
+export type RevisionAction = "replace" | "append";
+
+export function appendedText(text: string, suggestion: string) {
+  const gap = text.endsWith("\n\n") ? "" : text.endsWith("\n") ? "\n" : "\n\n";
+  return gap + suggestion.replace(/^\n+|\n+$/g, "");
+}
+
 // Apply through the live editor. Markdown and Lexical read their initial data only at mount.
 export function applyRevision(
   draft: IDraft,
   scope: SelectionScope | undefined,
   result: RevisionResult,
   { body, markdown, rich }: Editors,
-  edit: (change: Partial<IDraft>) => void
+  edit: (change: Partial<IDraft>) => void,
+  action: RevisionAction = "replace"
 ) {
-  const from = scope?.kind === "source" ? scope.from : 0;
-  const to = scope?.kind === "source" ? scope.to : draft.text.length;
-  const insert = result.suggestion;
+  const append = action === "append";
+  const range = !append && scope?.kind === "source" ? scope : undefined;
+  const from = range?.from ?? (append ? draft.text.length : 0);
+  const to = range?.to ?? draft.text.length;
+  const insert = append ? appendedText(draft.text, result.suggestion) : result.suggestion;
   if (draft.mode === "rich") {
     if (!rich || !result.draft.rich) return false;
+    if (append) {
+      rich.update(
+        () => {
+          const root = $getRoot();
+          for (const line of result.suggestion.replace(/^\n+|\n+$/g, "").split(/\r?\n/)) {
+            const paragraph = $createParagraphNode();
+            if (line) paragraph.append($createTextNode(line));
+            root.append(paragraph);
+          }
+          root.selectEnd();
+        },
+        { tag: HISTORY_PUSH_TAG, discrete: true }
+      );
+      return true;
+    }
     const state = rich.parseEditorState(result.draft.rich);
     rich.setEditorState(state, { tag: HISTORY_PUSH_TAG });
     return true;
@@ -113,6 +141,7 @@ export function applyRevision(
       changes: { from, to, insert },
       selection: { anchor: from + insert.length },
       userEvent: "input.replace",
+      scrollIntoView: append,
     });
     return true;
   }
@@ -121,6 +150,6 @@ export function applyRevision(
     if (area.value !== draft.text) return false;
     area.setRangeText(insert, from, to, "end");
   } else if (!body?.querySelector(".prose")) return false;
-  edit({ text: result.draft.text });
+  edit({ text: append ? draft.text + insert : result.draft.text });
   return true;
 }

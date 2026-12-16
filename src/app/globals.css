@@ -595,6 +595,26 @@ dialog .assistant {
   gap: 14px;
   grid-template-columns: minmax(0, 1fr);
 }
+.revision-actions {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+}
+.workspace dialog .revision-actions button {
+  min-height: 42px;
+  height: auto;
+  padding: 8px;
+}
+.workspace dialog .revision-actions .append-result {
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 410px) {
+  .revision-actions {
+    grid-template-columns: 1fr;
+  }
+}
 .assistant .scope-label {
   display: flex;
   align-items: center;

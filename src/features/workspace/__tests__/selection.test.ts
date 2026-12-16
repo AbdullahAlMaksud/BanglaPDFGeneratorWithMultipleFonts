@@ -1,10 +1,23 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
+import { appendedText } from "../editor-revision";
 import { prepareRevision } from "../revision";
 import { emptyDraft } from "../library";
 import { generateRevision } from "../gemini";
 
 afterEach(() => vi.unstubAllGlobals());
 describe("Selection-only Gemini edits", () => {
+  it.each(["", "\n", "\n\n"])(
+    "appends selected output at the document end with existing line breaks %j",
+    (ending) => {
+      const draft = { ...emptyDraft("markdown"), text: "Hello. **Keep this**" + ending };
+      const plan = prepareRevision(draft, { kind: "source", from: 0, to: 5 });
+      const result = plan.finish(["হ্যালো"]);
+      expect(draft.text + appendedText(draft.text, result.suggestion)).toBe(
+        "Hello. **Keep this**\n\nহ্যালো"
+      );
+      expect(result.draft.text).toBe("হ্যালো. **Keep this**" + ending);
+    }
+  );
   it.each(["simple", "markdown"] as const)(
     "sends only the selected occurrence in %s",
     async (mode) => {

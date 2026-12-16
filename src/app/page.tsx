@@ -7,7 +7,11 @@ import { SharePanel, SharedReader, useShareFragment } from "@/features/workspace
 import { About, PrivacyPolicy } from "@/features/workspace/information";
 import { SelectionMenu } from "@/features/workspace/selection-menu";
 import type { Task } from "@/features/workspace/gemini";
-import { captureSelection, applyRevision } from "@/features/workspace/editor-revision";
+import {
+  captureSelection,
+  applyRevision,
+  type RevisionAction,
+} from "@/features/workspace/editor-revision";
 import type { SelectionScope, RevisionResult } from "@/features/workspace/revision";
 import type { LexicalEditor } from "lexical";
 import { Check, LoaderCircle } from "lucide-react";
@@ -113,14 +117,19 @@ export default function Home() {
     setInitialTask(task);
     setPanel("Gemini assistant");
   }
-  function replace(result: RevisionResult) {
+  function applyResult(result: RevisionResult, action: RevisionAction) {
     if (warning) throw Error("Resolve the local save warning first.");
     if (!isCurrentDraft(draft))
       throw Error("This draft changed in another tab. Save the suggestion as a new draft.");
-    if (!applyRevision(draft, scope, result, editors(), edit))
+    if (!applyRevision(draft, scope, result, editors(), edit, action))
       throw Error("The editor changed. Select the text and try again.");
     setPreview(false);
     close();
+    if (action === "append")
+      requestAnimationFrame(() => {
+        const scroll = body.current?.closest(".scroll");
+        if (scroll) scroll.scrollTop = scroll.scrollHeight;
+      });
   }
   function close() {
     setPanel("");
@@ -287,7 +296,7 @@ export default function Home() {
               draft={draft}
               scope={scope}
               initialTask={initialTask}
-              replace={replace}
+              applyResult={applyResult}
               warning={warning}
               apiKey={apiKey}
               setKey={setKey}

@@ -26,7 +26,8 @@ export function About() {
       </strong>
       <p>
         Select a passage to polish it, correct spelling or translate between Bengali and English.
-        Alt + F10 focuses the floating menu. Review the result before replacing the selection.
+        Alt + F10 focuses the floating menu. Replace the selection or choose Add below to keep the
+        original and append the result at the end of the draft.
       </p>
       <strong>
         <Sparkles />
@@ -41,9 +42,10 @@ export function About() {
         Sharing
       </strong>
       <p>
-        Share document creates a read-only snapshot. Send the full link to your reader. Edit a copy
-        creates a separate draft in the reader’s browser. To share a later version, create a new
-        link. Keep a downloaded copy of important work.
+        Share document creates a read-only snapshot. With Short URL, send the access key separately.
+        One-click links include the key. Edit a copy creates a separate draft in the reader’s
+        browser. To share a later version, create a new link. Keep a downloaded copy of important
+        work.
       </p>
     </div>
   );
@@ -73,9 +75,11 @@ export function PrivacyPolicy() {
         not revoke a link.
       </p>
       <p>
-        The decryption key is in the part of the link after #. A link-only copy also contains the
-        document there. Anyone with the full link can read, save and forward it. Links may remain in
-        browser history, clipboard managers and messaging apps. Avoid sharing confidential data.
+        Short URLs contain a six-character code. The reader needs a separate access key, which is
+        checked locally. One-click links contain the key after #. A link-only copy also contains the
+        document there. Anyone with the link and its key can read, save and forward it. Links may
+        remain in browser history, clipboard managers and messaging apps. Avoid sharing confidential
+        data.
       </p>
       <strong>Other services</strong>
       <p>

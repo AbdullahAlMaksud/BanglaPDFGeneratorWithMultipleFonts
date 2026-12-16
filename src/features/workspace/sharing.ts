@@ -78,6 +78,27 @@ async function unpack(fragment: string) {
   return date + id + "." + secret;
 }
 
+// The six-character public path is a checksum, never an encryption key.
+// The separate access key retains the full packed locator and AES key.
+export async function splitLink(url: string) {
+  const parsed = new URL(url);
+  const fragment = parsed.hash.slice(1);
+  if (!/^r(?:[A-Za-z0-9_-]{46}|[A-Za-z0-9_-]{64}|[A-Za-z0-9_-]{67})$/.test(fragment))
+    throw Error("This link cannot be shortened.");
+  const input = new TextEncoder().encode("prishtha/short/v1/" + fragment);
+  const digest = await crypto.subtle.digest("SHA-256", input);
+  const path = "/" + encode(new Uint8Array(digest)).slice(0, 6);
+  return { url: parsed.origin + path, accessKey: fragment.slice(1) };
+}
+
+export async function unlockPath(path: string, accessKey: string) {
+  const fragment = "r" + accessKey.trim();
+  const origin = location.origin;
+  if ((await splitLink(origin + "/#" + fragment)).url !== origin + path)
+    throw Error("This access key does not match the link.");
+  return fragment;
+}
+
 export async function seal({ title, mode, text, rich }: SharedDocument) {
   const source = new TextEncoder().encode(
     JSON.stringify({ title, mode, text, rich: mode === "rich" ? rich : undefined })

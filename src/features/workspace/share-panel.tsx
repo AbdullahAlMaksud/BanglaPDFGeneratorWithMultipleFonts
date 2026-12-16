@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, FilePenLine, Link2, LockKeyhole, Share2 } from "lucide-react";
-import { compactFragment, createShare, readShare, type SharedDocument } from "./sharing";
+import {
+  compactFragment,
+  createShare,
+  readShare,
+  splitLink,
+  unlockPath,
+  type SharedDocument,
+} from "./sharing";
 import { localCopy } from "./local-copy";
 import type { IDraft } from "./types/document";
 import { Rendered } from "./document";
@@ -10,7 +17,10 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
   const [portable, setPortable] = useState(false);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [split, setSplit] = useState<Awaited<ReturnType<typeof splitLink>>>();
+  const [separate, setSeparate] = useState(true);
+  const [copied, setCopied] = useState("");
+  const short = separate ? split : undefined;
   const [message, setMessage] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -26,7 +36,9 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
     setBusy(true);
     setMessage("");
     try {
-      setLink(await createShare(draft, linkOnly));
+      const full = await createShare(draft, linkOnly);
+      if (!linkOnly) setSplit(await splitLink(full));
+      setLink(full);
       setPortable(linkOnly);
     } catch (error) {
       setMessage(
@@ -38,12 +50,13 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
       setBusy(false);
     }
   }
-  async function copy() {
+  async function copy(value: string, target: string) {
     try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
+      await navigator.clipboard.writeText(value);
+      setCopied(target);
+      setMessage("");
     } catch {
-      setMessage("Select the link and copy it manually.");
+      setMessage("Select the field and copy it manually.");
     }
   }
   return (
@@ -53,33 +66,82 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
         <p>The reader displays formatted text. Interactive embeds appear as labels.</p>
       )}
       <p>
-        <LockKeyhole size={16} /> Anyone with the full link can read and forward this snapshot.
-        Later edits stay private.
+        <LockKeyhole size={16} /> Later edits stay private. Anyone with the link and its key can
+        read and forward the snapshot.
       </p>
       {configured === undefined ? (
         <p role="status">Checking GitHub sharing…</p>
       ) : (
         <>
-          <p>
-            {configured && !portable
-              ? "Your browser encrypts a copy of the title and document before uploading it to the public shared-documents branch on GitHub. The key stays in the link. Snapshots cannot be revoked here."
-              : "A link-only copy carries the encrypted document in the URL. Creating this link works without uploading it to GitHub."}
-          </p>
+          {(!link || portable) && (
+            <p>
+              {configured && !portable
+                ? "Your browser encrypts a copy of the title and document before uploading it to the public shared-documents branch on GitHub. Choose a short URL with a separate access key or a one-click link after upload. Snapshots cannot be revoked here."
+                : "A link-only copy carries the encrypted document in the URL. Creating this link works without uploading it to GitHub."}
+            </p>
+          )}
           {link ? (
             <>
+              {split && (
+                <div className="choices" role="group" aria-label="Link type">
+                  <button
+                    aria-pressed={separate}
+                    onClick={() => {
+                      setSeparate(true);
+                      setCopied("");
+                    }}
+                  >
+                    Short URL
+                  </button>
+                  <button
+                    aria-pressed={!separate}
+                    onClick={() => {
+                      setSeparate(false);
+                      setCopied("");
+                    }}
+                  >
+                    One-click link
+                  </button>
+                </div>
+              )}
+              {split && (
+                <p>
+                  {short
+                    ? "Send the URL and access key separately. Keep both before closing."
+                    : "Anyone with this link can open the document. The part after # holds the key."}
+                </p>
+              )}
               <label>
                 Read-only link
                 <input
                   className="wide"
                   readOnly
-                  value={link}
+                  value={short?.url ?? link}
                   onFocus={(e) => e.currentTarget.select()}
                 />
               </label>
-              <button className="primary" onClick={copy}>
-                {copied ? <Check /> : <Copy />}
-                {copied ? "Copied" : "Copy link"}
+              <button className="primary" onClick={() => copy(short?.url ?? link, "link")}>
+                {copied === "link" ? <Check /> : <Copy />}
+                {copied === "link" ? "Link copied" : "Copy link"}
               </button>
+              {short && (
+                <>
+                  <label>
+                    Access key
+                    <input
+                      readOnly
+                      type="password"
+                      autoComplete="off"
+                      value={short.accessKey}
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
+                  </label>
+                  <button className="wide" onClick={() => copy(short.accessKey, "key")}>
+                    {copied === "key" ? <Check /> : <Copy />}
+                    {copied === "key" ? "Key copied" : "Copy access key"}
+                  </button>
+                </>
+              )}
             </>
           ) : (
             <button
@@ -215,6 +277,10 @@ export function useShareFragment() {
   const [fragment, setFragment] = useState("");
   useEffect(() => {
     function sync() {
+      if (/^\/[A-Za-z0-9_-]{6}$/.test(location.pathname)) {
+        setFragment(location.pathname);
+        return;
+      }
       const hash = location.hash;
       setFragment(
         hash.startsWith("#read=") ? hash.slice(6) : hash.startsWith("#r") ? hash.slice(1) : ""
@@ -222,10 +288,14 @@ export function useShareFragment() {
     }
     sync();
     window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
   }, []);
   function exitReader() {
-    history.replaceState(history.state, "", location.pathname + location.search);
+    history.replaceState(history.state, "", "/");
     setFragment("");
   }
   return { fragment, exitReader };
@@ -246,9 +316,15 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
   const [snapshot, setSnapshot] = useState<SharedDocument>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const lockedPath = fragment.startsWith("/");
+  const [unlocked, setUnlocked] = useState("");
+  const [keyError, setKeyError] = useState("");
+  const linkLabel = lockedPath || fragment.startsWith("~") ? "Copy link" : "Copy short link";
+  const target = lockedPath ? unlocked : fragment;
   useEffect(() => {
+    if (!target) return;
     const controller = new AbortController();
-    readShare(fragment, controller.signal)
+    readShare(target, controller.signal)
       .then((doc) => {
         if (!controller.signal.aborted) setSnapshot(doc);
       })
@@ -257,11 +333,15 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
           setError("Could not open this document. Check your connection and the complete link.");
       });
     return () => controller.abort();
-  }, [fragment, retry]);
+  }, [target, retry]);
   async function copyLink() {
     try {
       const short = compactFragment(fragment);
-      const url = short.startsWith("~") ? location.href : location.origin + "/#" + short;
+      const url = lockedPath
+        ? location.origin + fragment
+        : short.startsWith("~")
+          ? location.href
+          : location.origin + "/#" + short;
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setCopyError("");
@@ -301,10 +381,8 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
             <button
               className="reader-link"
               onClick={copyLink}
-              title={copied ? "Copied" : fragment.startsWith("~") ? "Copy link" : "Copy short link"}
-              aria-label={
-                copied ? "Copied" : fragment.startsWith("~") ? "Copy link" : "Copy short link"
-              }
+              title={copied ? "Copied" : linkLabel}
+              aria-label={copied ? "Copied" : linkLabel}
             >
               {copied ? <Check /> : <Link2 />}
             </button>
@@ -345,6 +423,33 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
             <h1>{snapshot.title || "Untitled"}</h1>
             <div ref={content}>{sharedBody(snapshot)}</div>
           </article>
+        ) : !target ? (
+          <form
+            className="reader-message unlock-share"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const input = e.currentTarget.querySelector("input")!;
+              try {
+                const value = await unlockPath(fragment, input.value);
+                input.value = "";
+                setUnlocked(value);
+              } catch {
+                setKeyError(
+                  "This key does not match the link. Check the full access key and try again."
+                );
+              }
+            }}
+          >
+            <LockKeyhole size={24} aria-hidden="true" />
+            <h1>Open shared document</h1>
+            <p>Enter the access key from the sender. It stays in your browser.</p>
+            <label>
+              Access key
+              <input type="password" autoComplete="off" required maxLength={90} className="wide" />
+            </label>
+            {keyError && <p role="alert">{keyError}</p>}
+            <button type="submit">Open document</button>
+          </form>
         ) : error ? (
           <div className="reader-message">
             <p role="alert">{error}</p>

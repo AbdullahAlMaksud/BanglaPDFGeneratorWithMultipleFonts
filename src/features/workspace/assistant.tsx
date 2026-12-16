@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, TextSelect, FileText, Replace, Languages } from "lucide-react";
+import { Sparkles, TextSelect, FileText, Replace, ListPlus, Languages } from "lucide-react";
 import { generateRevision, tasks, styleLimit, type Task } from "@/features/workspace/gemini";
 import { prepareRevision, type SelectionScope, type RevisionResult } from "./revision";
 import type { IDraft } from "@/features/workspace/types/document";
+import type { RevisionAction } from "./editor-revision";
 interface IAssistantProps {
   draft: IDraft;
   scope?: SelectionScope;
@@ -11,7 +12,7 @@ interface IAssistantProps {
   warning: string;
   setKey: (key: string) => void;
   copy: (draft: IDraft) => void;
-  replace: (result: RevisionResult) => void;
+  applyResult: (result: RevisionResult, action: RevisionAction) => void;
 }
 const suffix: Record<Task, string> = {
   "Fix spelling": "Corrected",
@@ -26,7 +27,7 @@ export function Assistant({
   apiKey,
   setKey,
   copy,
-  replace,
+  applyResult,
   warning,
 }: IAssistantProps) {
   const [task, setTask] = useState<Task>(initialTask);
@@ -87,12 +88,12 @@ export function Assistant({
       setBusy(false);
     }
   }
-  function apply() {
+  function apply(action: RevisionAction) {
     if (!result) return;
     if (source.id !== draft.id || source.text !== draft.text || source.rich !== draft.rich)
       return setMessage("The draft changed. Reopen Gemini to review the latest text.");
     try {
-      replace(result);
+      applyResult(result, action);
     } catch (error) {
       setMessage((error as Error).message);
     }
@@ -117,10 +118,20 @@ export function Assistant({
           <p className="sample suggestion" aria-label="Result">
             {result.suggestion}
           </p>
-          <button className="primary" disabled={!!warning} onClick={apply}>
-            <Replace />
-            {scope ? "Replace selection" : "Replace entire text"}
-          </button>
+          <div className="revision-actions">
+            <button className="primary" disabled={!!warning} onClick={() => apply("replace")}>
+              <Replace />
+              {scope ? "Replace selection" : "Replace entire text"}
+            </button>
+            <button
+              className="append-result"
+              title="Keep the original and add the result at the end of the document"
+              disabled={!!warning}
+              onClick={() => apply("append")}
+            >
+              <ListPlus /> Add below
+            </button>
+          </div>
           <div className="row">
             <button
               onClick={() => {

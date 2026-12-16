@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST, GET } from "@/app/api/share/route";
-import { compactFragment, seal, readShare, createShare, branch, repo, maxBytes } from "../sharing";
+import {
+  splitLink,
+  unlockPath,
+  compactFragment,
+  seal,
+  readShare,
+  createShare,
+  branch,
+  repo,
+  maxBytes,
+} from "../sharing";
 const source = {
   mode: "markdown",
   title: "ব্যক্তিগত খাতা",
@@ -49,7 +59,16 @@ describe("Read-only links", () => {
     const link = await createShare(source, false);
     const fragment = link.split("#")[1];
     expect(fragment).toMatch(/^r[A-Za-z0-9_-]{46}$/);
-    const value = await readShare(fragment, signal);
+    const { url, accessKey } = await splitLink(link);
+    expect(url).toMatch(/^https:\/\/example\.test\/[A-Za-z0-9_-]{6}$/);
+    expect(url).not.toContain(accessKey);
+    expect(url).not.toContain("#");
+    await expect(unlockPath(new URL(url).pathname, "invalid")).rejects.toThrow();
+    await expect(unlockPath(new URL(url).pathname, "a".repeat(46))).rejects.toThrow();
+    expect(mock).toHaveBeenCalledTimes(2);
+    const restored = await unlockPath(new URL(url).pathname, accessKey);
+    expect(restored).toBe(fragment);
+    const value = await readShare(restored, signal);
     const id = mock.mock.calls[1][0].split("/documents/")[1].slice(0, -4);
     expect(id).toMatch(/^\d{4}-\d{2}-\d{2}\/[0-9a-f]{32}$/);
     expect(mock.mock.calls[1][0]).toContain("/documents/" + id + ".bin");
@@ -58,6 +77,7 @@ describe("Read-only links", () => {
     expect(value.title).toBe(source.title);
     const calls = JSON.stringify(mock.mock.calls);
     expect(calls).not.toContain(fragment);
+    expect(calls).not.toContain(accessKey);
     expect(calls).not.toContain(
       Buffer.from(fragment.slice(1), "base64url").subarray(2).toString("base64url")
     );
