@@ -31,7 +31,8 @@
   border-bottom: 1px solid var(--line);
 }
 .brand {
-  background: url(/logo.svg) center/contain no-repeat;
+  background: var(--accent);
+  mask: url(/logo.svg) center / contain no-repeat;
   width: 46px;
   height: 46px;
   flex: none;

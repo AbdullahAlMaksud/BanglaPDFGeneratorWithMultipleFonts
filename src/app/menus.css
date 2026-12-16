@@ -2,37 +2,41 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 3px;
 }
-.workspace .actions button.new-draft,
-.workspace .actions button.menu-trigger {
-  height: 39px;
-  min-width: 39px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  box-shadow: 0 1px 3px #132f2608;
-}
-.workspace .actions button.new-draft {
-  width: 39px;
+.workspace nav button.header-action {
+  width: 44px;
+  height: 44px;
+  flex: none;
   padding: 0;
-  background: var(--accent);
-  border-color: transparent;
-  color: var(--panel);
-  font-weight: 600;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  transition: color 150ms ease, background-color 150ms ease;
 }
-.workspace .actions .new-draft:hover {
-  filter: brightness(1.1);
+.workspace .actions .new-draft svg {
+  width: 21px;
+  height: 21px;
 }
 .workspace .actions .menu-trigger svg {
   width: 22px;
   height: 22px;
   stroke-width: 2.35;
 }
-.workspace .actions .menu-trigger:is(:hover, [data-state="open"]) {
-  background: var(--tint);
+.workspace nav button.header-action:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
   color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+}
+/* shadcn portals tooltips to the body, outside the workspace palette. */
+body:has(.workspace.dark) .tool-hint {
+  --ink: #eef3eb;
+  --paper: #161a18;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace nav button.header-action {
+    transition: none;
+  }
 }
 .glass-menu {
   background: color-mix(in srgb, var(--panel) 97%, transparent);
@@ -222,9 +226,6 @@
   .workspace[data-align-title] {
     --measure: calc(100vw - 36px);
   }
-  .actions {
-    gap: 6px;
-  }
   .workspace .main-menu :is([role="menuitem"], [role="menuitemradio"]) {
     min-height: 40px;
   }
@@ -328,11 +329,6 @@ dialog:has(.info-copy) section > header {
 .workspace .reader-lock svg {
   width: 14px;
   height: 14px;
-}
-.workspace .reader-bar .reader-link {
-  color: var(--accent);
-  border: 1px solid var(--line);
-  background: var(--panel);
 }
 .workspace .reader-bar .reader-edit,
 .reader-message button {

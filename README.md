@@ -1,16 +1,30 @@
 # Prishtha
 
-[Open Prishtha](https://prishtha-three.vercel.app) for a full-window, offline writing space. Type a title or start in the body. Each mode remembers its last draft. Open the folder to switch drafts, import a Markdown or plain text file, or delete a draft.
+[Open Prishtha](https://prishtha.abdullahalmaksud.com) to write in Markdown, plain text or rich text. Start with a title or type directly in the document. Each mode remembers its last local draft.
+
+## Getting around
+
+The feather marks the top left of the editor. The title and controls stay in place while the document scrolls. Hover over a header or formatting icon, or focus it with Tab, to see its label in a shadcn/ui tooltip.
+
+| Action | How to get there |
+| --- | --- |
+| Start a draft | Select **+** at the top right. |
+| Open the main menu | Select **…** or press **Ctrl/⌘ + Shift + H**. |
+| Switch drafts, import a text or Markdown file, or delete a draft | Open **… → My drafts** or press **Ctrl/⌘ + S**. |
+| Change editor mode | Choose **Markdown**, **Plain text** or **Rich text** under **Editor mode** in the main menu. |
+| Align the title with the text or place it beside the feather | Open **… → Writing settings → Title position**. |
+
+Drafts are stored separately for each domain. If you wrote on [the Vercel domain](https://prishtha-three.vercel.app), reopen that address in the same browser profile to find those drafts.
 
 ## Writing
 
-- Use + to start a new draft and the three dots to open the document menu. In Writing settings, choose whether the title sits beside the logo or aligns with the writing column. Ctrl/Cmd + Shift + H toggles the same menu. Only the document body scrolls.
 - Markdown and rich text each have a formatting toolbar. Use the chevron to collapse or expand it. The app remembers each mode separately.
 - In Markdown and rich text, type / at the start of a line or after a space. Filter by name, shortcut or Bengali keyword (for example /h2, /table, /উদ্ধৃতি). Use the arrow keys with Enter or Tab, click a choice, or dismiss with Escape. The selected sample is ready to overwrite.
 - Markdown shows formatting as you write. Move out of a table to see the grid, then click a cell to edit its source. The Markdown file retains the original markup.
 - Use Preview to view Markdown tables, tasks, links and headings. Remote Markdown images are represented by alt text to avoid background requests. Rich text uses Lexical with a formatting toolbar and slash commands.
 - In Writing settings, expand Focus mode to change the writing, short break and long break durations. The default is 25, 5 and 10 minutes. Start begins a repeating four-round cycle. Move the timer using its grip, minimize, pause, reset or skip a phase. The minimized timer fills from left to right as each interval elapses. The timer survives reloads in this tab. End stops the session.
-- Settings include fullscreen, 13 color palettes, five illustrated backgrounds, plain white and true black AMOLED presets, type size, fonts and typing sounds.
+- Writing settings offers 13 color palettes and five illustrated backgrounds. Select **AMOLED** for pure black or **Plain white** for white paper. Both clear the illustration. You can add one again under **Vector background**. The feather and icon hover colors follow the active palette.
+- Adjust font, type size and typing sounds or enter fullscreen from the same settings panel.
 - Export source as Markdown, text or rich HTML. Download PDF creates A4 pages locally using browser-rendered images. Choose Print / Save as PDF for selectable text.
 - Open the app online once. Wait for “Ready to write offline” in settings before disconnecting. Reopen the same address in the same browser profile. External embeds and Gemini require connectivity. Close all app tabs to activate a cached update.
 

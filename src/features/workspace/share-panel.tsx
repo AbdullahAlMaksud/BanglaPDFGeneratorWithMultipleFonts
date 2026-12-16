@@ -1,3 +1,4 @@
+import { ToolButton } from "./tool-hint";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, FilePenLine, Link2, LockKeyhole, Share2 } from "lucide-react";
 import {
@@ -311,38 +312,33 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
   return (
     <>
       <nav className="reader-bar" aria-label="Reading tools">
-        <button
-          className="reader-home"
-          onClick={close}
-          aria-label="Back to editor"
-          title="Back to editor"
-        >
+        <ToolButton className="reader-home" onClick={close} aria-label="Back to editor">
           <span className="brand" aria-hidden="true" />
           <span>Prishtha</span>
-        </button>
+        </ToolButton>
         <span className="reader-lock">
           <LockKeyhole aria-hidden="true" />
           Read-only
         </span>
         {snapshot && (
           <>
-            <button
-              className="reader-link"
+            <ToolButton
+              className="header-action reader-link"
               onClick={copyLink}
-              title={copied ? "Copied" : linkLabel}
               aria-label={copied ? "Copied" : linkLabel}
             >
               {copied ? <Check /> : <Link2 />}
-            </button>
-            <button
+            </ToolButton>
+            <ToolButton
               className="reader-edit"
               onClick={editCopy}
               disabled={!!warning}
-              title="Save a new draft in this browser"
+              aria-label="Edit a copy"
+              hint="Save a new draft in this browser"
             >
               <FilePenLine aria-hidden="true" />
               Edit a copy
-            </button>
+            </ToolButton>
           </>
         )}
         <div className="reader-progress" ref={progress} aria-hidden="true" />

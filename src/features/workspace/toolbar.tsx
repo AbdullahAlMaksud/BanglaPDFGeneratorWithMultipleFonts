@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { LexicalEditor } from "lexical";
 import { MODES } from "@/features/workspace/constants/editor";
+import { ToolButton, ToolHint } from "./tool-hint";
 import { download } from "@/features/workspace/export";
 import type { IDraft, Mode } from "@/features/workspace/types/document";
 
@@ -76,18 +77,15 @@ export function Toolbar({
 
   return (
     <nav className="actions" aria-label="Writing tools">
-      <button className="new-draft" title="New draft" aria-label="New draft" onClick={create}>
+      <ToolButton className="header-action new-draft" aria-label="New draft" onClick={create}>
         <Plus />
-      </button>
+      </ToolButton>
       <Menu.Root open={open} onOpenChange={setOpen} modal={false}>
-        <Menu.Trigger
-          ref={trigger}
-          className="menu-trigger"
-          aria-label="Main menu"
-          title="Main menu"
-        >
-          <Ellipsis />
-        </Menu.Trigger>
+        <ToolHint label="Main menu">
+          <Menu.Trigger ref={trigger} className="header-action menu-trigger" aria-label="Main menu">
+            <Ellipsis />
+          </Menu.Trigger>
+        </ToolHint>
         <Menu.Content
           className="main-menu glass-menu"
           align="end"

@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<rect width="64" height="64" rx="17" fill="#275c50"/>
-<path fill="#fcfaf0" d="M15 46C14 24 26 12 51 10l-1 11-10 6 9-2c-3 12-11 20-26 20l-5 9-5-1C21 39 31 28 41 19 30 26 22 35 15 46Z"/>
-<path d="M26 52h22" stroke="#d4dfba" stroke-width="3" stroke-linecap="round"/>
+  <style>
+    svg { color: #276757 }
+    @media (prefers-color-scheme: dark) { svg { color: #a1e3cb } }
+  </style>
+  <path fill="currentColor" d="M9 48C7 25 24 7 59 3c-1 7-3 13-6 18l-13 6 11-2C44 40 34 46 18 47l-7 11a2.4 2.4 0 0 1-4-2.5C16 40 29 25 45 14 30 21 17 34 9 48Z"/>
+  <path fill="currentColor" d="M17 57c9-5 21-5 38-1-13 0-25 0-36 4a1.8 1.8 0 0 1-2-3Z"/>
 </svg>

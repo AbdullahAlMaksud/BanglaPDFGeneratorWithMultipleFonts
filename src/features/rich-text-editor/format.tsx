@@ -1,3 +1,4 @@
+import { ToolButton } from "@/features/workspace/tool-hint";
 import { useEffect, useRef, useState } from "react";
 import {
   $createParagraphNode,
@@ -140,10 +141,9 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
         ? special[id]
         : blocks.find((b) => b.id === id)!;
     return (
-      <button
+      <ToolButton
         key={id}
         aria-label={name}
-        title={name}
         onClick={() => {
           setMore(false);
           if (rich) run((e) => formatRich(e, id));
@@ -151,7 +151,7 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
         }}
       >
         <Icon />
-      </button>
+      </ToolButton>
     );
   }
   const label = collapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar";
@@ -189,14 +189,13 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
             {tool("table")}
             {!rich && tool("image")}
           </div>
-          <button
+          <ToolButton
             aria-label="More formatting"
-            title="More formatting"
             aria-expanded={more}
             onClick={() => setMore(!more)}
           >
             <Ellipsis />
-          </button>
+          </ToolButton>
           {more && (
             <div className="flyout format-extra">
               <div className="format-grid">
@@ -213,24 +212,22 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
                 <>
                   <div className="format-grid">
                     {alignments.map(([alignment, Icon]) => (
-                      <button
+                      <ToolButton
                         key={alignment}
-                        title={"Align " + alignment}
                         aria-label={"Align " + alignment}
                         onClick={() =>
                           run((e) => e.dispatchCommand(FORMAT_ELEMENT_COMMAND, alignment))
                         }
                       >
                         <Icon />
-                      </button>
+                      </ToolButton>
                     ))}
                   </div>
                   <div className="colors">
                     {["#24785f", "#bc4343", "#c97917", "#536ac2", "#965ab6", ""].map((color) => (
-                      <button
+                      <ToolButton
                         key={color}
                         aria-label={color || "Clear color"}
-                        title={color || "Clear color"}
                         onClick={() =>
                           run((e) =>
                             e.update(() => {
@@ -242,7 +239,7 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
                         }
                       >
                         <span style={{ background: color || "transparent" }}>{!color && "×"}</span>
-                      </button>
+                      </ToolButton>
                     ))}
                   </div>
                   <select
@@ -273,18 +270,17 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
           )}
         </>
       )}
-      <button
+      <ToolButton
         className="fold"
         aria-expanded={!collapsed}
         aria-label={label}
-        title={label}
         onClick={() => {
           setMore(false);
           toggle();
         }}
       >
         {collapsed ? <ChevronDown /> : <ChevronUp />}
-      </button>
+      </ToolButton>
     </nav>
   );
 }
