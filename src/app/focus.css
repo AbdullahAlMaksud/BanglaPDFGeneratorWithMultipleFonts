@@ -1,0 +1,265 @@
+.setting-field,
+.focus-options {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+  font-weight: 500;
+}
+.workspace dialog .setting-field [data-slot="select-trigger"] {
+  width: 100%;
+  height: 42px;
+  justify-content: space-between;
+  border-color: var(--line);
+  background: var(--paper);
+}
+.setting-field [data-slot="select-content"] {
+  border-color: var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  background: var(--panel);
+  color: var(--ink);
+}
+.setting-field [data-slot="select-item"] {
+  cursor: pointer;
+  border-radius: 8px;
+  min-height: 36px;
+}
+.setting-field [data-slot="select-item"][data-highlighted] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.setting-field [data-slot="slider"] {
+  cursor: pointer;
+  min-height: 20px;
+}
+.setting-field [data-slot="slider-track"] {
+  background: var(--line);
+}
+.setting-field [data-slot="slider-range"] {
+  background: var(--accent);
+}
+.setting-field [data-slot="slider-thumb"] {
+  background: var(--panel);
+  border-color: var(--accent);
+}
+.setting-field .range-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-size: 13px;
+}
+.focus-options {
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--paper);
+}
+.focus-options p {
+  font-weight: 400;
+  font-size: 13px;
+}
+.focus-options .setting-field {
+  gap: 3px;
+}
+.focus-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.workspace dialog .focus-heading button:first-child {
+  text-align: left;
+  height: auto;
+  font-weight: 600;
+}
+.workspace dialog .focus-heading button:first-child:hover {
+  background: transparent;
+  color: var(--accent);
+}
+.focus-heading button small {
+  font-size: 12px;
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  margin-top: 2px;
+}
+.workspace dialog .focus-heading button:first-child svg:first-child {
+  color: var(--accent);
+  width: 22px;
+  height: 22px;
+}
+.workspace dialog .focus-heading button:first-child svg:last-child {
+  color: var(--muted);
+  width: 15px;
+}
+.focus-heading button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.workspace dialog .focus-heading button.primary {
+  height: 36px;
+  font-size: 13px;
+  padding-inline: 12px;
+  gap: 6px;
+}
+.workspace dialog .focus-heading button.primary svg {
+  width: 15px;
+}
+.workspace dialog button.restore-time {
+  font-size: 13px;
+  height: 28px;
+  color: var(--accent);
+}
+.focus-clock {
+  --clock-width: 224px;
+  --clock-height: 162px;
+  position: fixed;
+  z-index: 15;
+  right: var(--gutter);
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: var(--clock-width);
+  height: var(--clock-height);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 19px;
+  box-shadow:
+    var(--shadow),
+    0 8px 23px #10292010;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 13px;
+  user-select: none;
+}
+.focus-clock button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.focus-clock svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+}
+.focus-clock button:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.focus-clock .phase {
+  width: auto;
+  padding: 0 4px;
+  margin-right: auto;
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.focus-clock button.move-timer {
+  cursor: grab;
+  touch-action: none;
+  width: 23px;
+}
+.focus-clock button.move-timer:active {
+  cursor: grabbing;
+}
+.clock-row,
+.clock-face,
+.clock-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.clock-row {
+  margin-inline: -5px;
+}
+.clock-face {
+  padding: 0 3px;
+}
+.focus-clock [role="timer"] {
+  font-size: 36px;
+  line-height: 1.1;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.clock-rounds {
+  display: grid;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  gap: 5px;
+}
+.clock-rounds > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.clock-rounds i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.clock-rounds i[data-active="true"] {
+  border-color: var(--accent);
+}
+.clock-rounds i[data-lit="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.clock-track {
+  height: 3px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.clock-track div {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+.clock-controls button {
+  width: 36px;
+  height: 33px;
+}
+.clock-controls button.play-timer {
+  width: 100px;
+  background: var(--accent);
+  color: var(--panel);
+  font-weight: 600;
+}
+.clock-controls button.play-timer:hover {
+  opacity: 0.9;
+}
+.focus-clock.mini {
+  --clock-width: 150px;
+  --clock-height: 48px;
+  justify-content: center;
+  border-radius: 16px;
+}
+.focus-clock.mini [role="timer"] {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.focus-clock.mini button.phase {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .focus-clock {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .workspace:has(.focus-clock:not(.mini)) .scroll article {
+    padding-bottom: 90px;
+  }
+  .workspace dialog .focus-options {
+    padding: 11px;
+  }
+}

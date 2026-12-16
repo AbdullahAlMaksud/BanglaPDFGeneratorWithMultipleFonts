@@ -20,6 +20,8 @@ import { useKeyboardSound } from "@/shared/hooks/use-keyboard-sound";
 import { Toolbar } from "@/features/workspace/toolbar";
 import { Panel } from "@/features/workspace/panel";
 import { Assistant } from "@/features/workspace/assistant";
+import { begin, durations, loadClock, saveClock } from "@/features/workspace/focus";
+import { FocusTimer } from "@/features/workspace/focus-timer";
 import { Settings } from "@/features/workspace/settings";
 import { Rendered, Source } from "@/features/workspace/document";
 import { Scenery } from "@/features/workspace/scenery";
@@ -56,6 +58,9 @@ export default function Home() {
   const [panel, setPanel] = useState("");
   const [preview, setPreview] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [clock, setClock] = useState(loadClock);
+  const plan = durations(p.minutes);
+  useEffect(() => saveClock(clock), [clock]);
   const [apiKey, setKey] = useState("");
   const [exporting, setExporting] = useState(false);
 
@@ -276,6 +281,7 @@ export default function Home() {
           choose={showForSelection}
         />
       )}
+      {clock && <FocusTimer clock={clock} setClock={setClock} plan={plan} />}
       <PrintPage draft={draft} body={body} exporting={exporting} paper={paper} />
       {exporting && (
         <div role="status" className="busy">
@@ -289,7 +295,19 @@ export default function Home() {
           {panel === "About" && <About />}
           {panel === "Privacy policy" && <PrivacyPolicy />}
           {panel === "Writing settings" && (
-            <Settings preferences={p} settings={settings} offline={offline} />
+            <Settings
+              preferences={p}
+              settings={settings}
+              offline={offline}
+              active={!!clock}
+              toggleFocus={() => {
+                if (clock) setClock(null);
+                else {
+                  setClock(begin(plan, Date.now()));
+                  close();
+                }
+              }}
+            />
           )}
           {panel === "Gemini assistant" && (
             <Assistant

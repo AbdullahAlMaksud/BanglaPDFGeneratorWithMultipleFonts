@@ -1,3 +1,4 @@
+import type { Minutes } from "../focus";
 import type { SCENES } from "@/features/workspace/constants/editor";
 export type Scene = keyof typeof SCENES;
 export type Mode = "markdown" | "simple" | "rich";
@@ -16,5 +17,6 @@ export interface IPreferences {
   font: string;
   size: number;
   alignTitle?: boolean;
+  minutes?: Minutes;
   collapsed?: Partial<Record<Mode, boolean>>;
 }

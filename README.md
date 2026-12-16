@@ -9,6 +9,7 @@
 - In Markdown and rich text, type / at the start of a line or after a space. Filter by name, shortcut or Bengali keyword (for example /h2, /table, /উদ্ধৃতি). Use the arrow keys with Enter or Tab, click a choice, or dismiss with Escape. The selected sample is ready to overwrite.
 - Markdown shows formatting as you write. Move out of a table to see the grid, then click a cell to edit its source. The Markdown file retains the original markup.
 - Use Preview to view Markdown tables, tasks, links and headings. Remote Markdown images are represented by alt text to avoid background requests. Rich text uses Lexical with a formatting toolbar and slash commands.
+- In Writing settings, expand Focus mode to change the writing, short break and long break durations. The default is 25, 5 and 10 minutes. Start begins a repeating four-round cycle. Move the timer using its grip, minimize, pause, reset or skip a phase. The timer survives reloads in this tab. End stops the session.
 - Settings include fullscreen, 13 color palettes, five illustrated backgrounds, plain white and true black AMOLED presets, type size, fonts and typing sounds.
 - Export source as Markdown, text or rich HTML. Download PDF creates A4 pages locally using browser-rendered images. Choose Print / Save as PDF for selectable text.
 - Open the app online once. Wait for “Ready to write offline” in settings before disconnecting. Reopen the same address in the same browser profile. External embeds and Gemini require connectivity. Close all app tabs to activate a cached update.

@@ -1,5 +1,6 @@
 @import "./writing.css";
 @import "./menus.css";
+@import "./focus.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @custom-variant dark (&:is(.dark *));

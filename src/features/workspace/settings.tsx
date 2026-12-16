@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Maximize, Minimize, Square, Ban, Check } from "lucide-react";
+import { Maximize, Minimize, Square, Ban, Check, Timer, ChevronDown, Play } from "lucide-react";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectValue,
+  SelectItem,
+} from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { defaultMinutes, durations, phases, phaseNames, maxMinutes } from "./focus";
 import { Scenery } from "@/features/workspace/scenery";
 import { FONTS, THEMES, SCENES } from "@/features/workspace/constants/editor";
 import type { IPreferences, Scene } from "@/features/workspace/types/document";
@@ -8,8 +17,85 @@ interface ISettingsProps {
   preferences: IPreferences;
   settings: (change: Partial<IPreferences>) => void;
   offline: boolean;
+  active: boolean;
+  toggleFocus: () => void;
 }
-export function Settings({ preferences: p, settings, offline }: ISettingsProps) {
+function SettingSelect({
+  name,
+  value,
+  change,
+  options,
+}: {
+  name: string;
+  value: string;
+  change: (v: string) => void;
+  options: Record<string, string>;
+}) {
+  // A native modal makes portals outside the dialog inert.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  return (
+    <div className="setting-field" ref={setContainer}>
+      <span>{name}</span>
+      <Select value={value} onValueChange={change}>
+        <SelectTrigger aria-label={name}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent container={container} collisionPadding={12} sideOffset={3}>
+          {Object.entries(options).map(([id, label]) => (
+            <SelectItem key={id} value={id}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+function SettingSlider({
+  name,
+  value,
+  change,
+  min = 1,
+  max,
+  unit = " min",
+}: {
+  name: string;
+  value: number;
+  change: (v: number) => void;
+  min?: number;
+  max: number;
+  unit?: string;
+}) {
+  return (
+    <div className="setting-field">
+      <div className="row">
+        <span>{name}</span>
+        <span className="range-value">
+          {value}
+          {unit}
+        </span>
+      </div>
+      <Slider
+        min={min}
+        max={max}
+        step={1}
+        value={[value]}
+        aria-label={name}
+        aria-valuetext={value + unit}
+        onValueChange={([n]) => change(n)}
+      />
+    </div>
+  );
+}
+export function Settings({
+  preferences: p,
+  settings,
+  offline,
+  active,
+  toggleFocus,
+}: ISettingsProps) {
+  const plan = durations(p.minutes);
+  const [expanded, expand] = useState(false);
   const [fullscreen, setFullscreen] = useState(!!document.fullscreenElement);
   useEffect(() => {
     const update = () => setFullscreen(!!document.fullscreenElement);
@@ -18,6 +104,53 @@ export function Settings({ preferences: p, settings, offline }: ISettingsProps) 
   }, []);
   return (
     <>
+      <div className="focus-options">
+        <div className="focus-heading">
+          <button
+            aria-label="Focus mode"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            <Timer />
+            <span>
+              Focus mode
+              <small>
+                {plan.focus} · {plan.short} · {plan.long} min
+              </small>
+            </span>
+            <ChevronDown />
+          </button>
+          <button
+            className="primary"
+            aria-label={active ? "End focus mode" : "Start focus mode"}
+            onClick={toggleFocus}
+          >
+            {active ? <Square /> : <Play />}
+            {active ? "End" : "Start"}
+          </button>
+        </div>
+        {expanded && (
+          <>
+            <p>
+              Short breaks follow each writing round. Every fourth round ends with a long break. The
+              next interval starts automatically.
+            </p>
+            {phases.map((phase) => (
+              <SettingSlider
+                key={phase}
+                name={phaseNames[phase]}
+                value={plan[phase]}
+                max={maxMinutes[phase]}
+                change={(v) => settings({ minutes: { ...plan, [phase]: v } })}
+              />
+            ))}
+            {active && <p>Changes apply on reset or when the next interval starts.</p>}
+            <button className="restore-time" onClick={() => settings({ minutes: defaultMinutes })}>
+              Restore 25 · 5 · 10
+            </button>
+          </>
+        )}
+      </div>
       <div className="title-settings">
         <strong>Title position</strong>
         <div className="choices" role="group" aria-label="Title position">
@@ -85,36 +218,34 @@ export function Settings({ preferences: p, settings, offline }: ISettingsProps) 
         </div>
       </div>
 
-      <label>
-        Writing font
-        <select value={p.font} onChange={(e) => settings({ font: e.target.value })}>
-          {Object.entries(FONTS).map(([key, value]) => (
-            <option key={key} value={value}>
-              {key}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Font size · {p.size}px
-        <input
-          type="range"
-          min={16}
-          max={32}
-          value={p.size}
-          onChange={(e) => settings({ size: Number(e.target.value) })}
-        />
-      </label>
-      <label>
-        Typing sound
-        <select value={p.sound} onChange={(e) => settings({ sound: e.target.value })}>
-          <option value="">Off</option>
-          <option value="default">Typewriter</option>
-          <option value="mechanical">Mechanical</option>
-          <option value="digital">Digital</option>
-          <option value="bubble">Bubble</option>
-        </select>
-      </label>
+      <SettingSelect
+        name="Writing font"
+        value={
+          Object.keys(FONTS).find((key) => FONTS[key as keyof typeof FONTS] === p.font) ?? "Serif"
+        }
+        change={(v) => settings({ font: FONTS[v as keyof typeof FONTS] })}
+        options={{ Serif: "Serif", Sans: "Sans", Mono: "Mono" }}
+      />
+      <SettingSlider
+        name="Font size"
+        value={p.size}
+        min={16}
+        max={32}
+        unit="px"
+        change={(size) => settings({ size })}
+      />
+      <SettingSelect
+        name="Typing sound"
+        value={p.sound || "off"}
+        change={(sound) => settings({ sound: sound === "off" ? "" : sound })}
+        options={{
+          off: "Off",
+          default: "Typewriter",
+          mechanical: "Mechanical",
+          digital: "Digital",
+          bubble: "Bubble",
+        }}
+      />
 
       {document.fullscreenEnabled && (
         <button

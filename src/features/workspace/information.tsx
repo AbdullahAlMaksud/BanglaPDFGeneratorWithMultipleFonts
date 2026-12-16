@@ -20,6 +20,11 @@ export function About() {
         to insert blocks. Choose Writing settings to adjust the title position, colors, background
         and fonts.
       </p>
+      <strong>Focus mode</strong>
+      <p>
+        In Writing settings, start a timer or adjust focus and break lengths. A long break follows
+        the fourth round. Drag the grip to move the clock, or minimize it to keep writing.
+      </p>
       <strong>
         <TextSelect />
         Selected text
@@ -57,7 +62,8 @@ export function PrivacyPolicy() {
       <p>
         Prishtha saves drafts and preferences in this browser. They are specific to this site
         address and browser profile. Clearing site data can permanently remove them. The offline
-        cache holds application files. PDF export runs on your device.
+        cache holds application files. A running or paused focus timer is saved in this tab for
+        reloads. PDF export runs on your device.
       </p>
       <strong>Gemini</strong>
       <p>
