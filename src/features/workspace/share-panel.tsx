@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, FilePenLine, Link2, LockKeyhole, Share2 } from "lucide-react";
-import { createShare, readShare, type SharedDocument } from "./sharing";
+import { compactFragment, createShare, readShare, type SharedDocument } from "./sharing";
 import { localCopy } from "./local-copy";
 import type { IDraft } from "./types/document";
-import { Panel } from "./panel";
 import { Rendered } from "./document";
 
 export function SharePanel({ draft }: { draft: SharedDocument }) {
@@ -212,26 +211,42 @@ function sharedBody(doc: SharedDocument) {
   }
   return <Rendered draft={{ ...doc, id: "shared", updated: 0 }} />;
 }
-export function SharedReader({ copy, warning }: { copy: (file: IDraft) => void; warning: string }) {
-  const content = useRef<HTMLDivElement>(null);
-  const [copyError, setCopyError] = useState("");
+export function useShareFragment() {
   const [fragment, setFragment] = useState("");
+  useEffect(() => {
+    function sync() {
+      const hash = location.hash;
+      setFragment(
+        hash.startsWith("#read=") ? hash.slice(6) : hash.startsWith("#r") ? hash.slice(1) : ""
+      );
+    }
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  function exitReader() {
+    history.replaceState(history.state, "", location.pathname + location.search);
+    setFragment("");
+  }
+  return { fragment, exitReader };
+}
+
+interface ReaderProps {
+  fragment: string;
+  copy: (file: IDraft) => void;
+  warning: string;
+  close: () => void;
+}
+
+export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
+  const content = useRef<HTMLDivElement>(null);
+  const progress = useRef<HTMLDivElement>(null);
+  const [copyError, setCopyError] = useState("");
+  const [copied, setCopied] = useState(false);
   const [snapshot, setSnapshot] = useState<SharedDocument>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    function open() {
-      setCopyError("");
-      setSnapshot(undefined);
-      setError("");
-      setFragment(location.hash.startsWith("#read=") ? location.hash.slice(6) : "");
-    }
-    open();
-    window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
-  }, []);
-  useEffect(() => {
-    if (!fragment) return;
     const controller = new AbortController();
     readShare(fragment, controller.signal)
       .then((doc) => {
@@ -243,9 +258,17 @@ export function SharedReader({ copy, warning }: { copy: (file: IDraft) => void; 
       });
     return () => controller.abort();
   }, [fragment, retry]);
-  function close() {
-    history.replaceState(history.state, "", location.pathname + location.search);
-    setFragment("");
+  async function copyLink() {
+    try {
+      const short = compactFragment(fragment);
+      const url = short.startsWith("~") ? location.href : location.origin + "/#" + short;
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setCopyError("");
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopyError("Copy the full address from your browser to share this document.");
+    }
   }
   function editCopy() {
     if (!snapshot || !content.current || warning) return;
@@ -257,40 +280,75 @@ export function SharedReader({ copy, warning }: { copy: (file: IDraft) => void; 
       setCopyError("Could not create an editable copy. You can still select and copy the text.");
     }
   }
-  if (!fragment) return null;
   return (
-    <Panel title="Shared document" close={close}>
-      <div className="shared-reader">
-        {snapshot ? (
+    <>
+      <nav className="reader-bar" aria-label="Reading tools">
+        <button
+          className="reader-home"
+          onClick={close}
+          aria-label="Back to editor"
+          title="Back to editor"
+        >
+          <span className="brand" aria-hidden="true" />
+          <span>Prishtha</span>
+        </button>
+        <span className="reader-lock">
+          <LockKeyhole aria-hidden="true" />
+          Read-only
+        </span>
+        {snapshot && (
           <>
-            <div className="reader-actions">
-              <small>
-                <LockKeyhole aria-hidden="true" /> Read-only
-              </small>
-              <button
-                className="primary"
-                onClick={editCopy}
-                disabled={!!warning}
-                title="Save a new draft in this browser"
-              >
-                <FilePenLine aria-hidden="true" /> Edit a copy
-              </button>
-            </div>
-            {warning ? (
-              <p role="alert">Resolve the local save warning before editing a copy.</p>
-            ) : copyError ? (
-              <p role="alert">{copyError}</p>
-            ) : (
-              <p>Edits stay in a new draft on this device. The shared document stays unchanged.</p>
-            )}
+            <button
+              className="reader-link"
+              onClick={copyLink}
+              title={copied ? "Copied" : fragment.startsWith("~") ? "Copy link" : "Copy short link"}
+              aria-label={
+                copied ? "Copied" : fragment.startsWith("~") ? "Copy link" : "Copy short link"
+              }
+            >
+              {copied ? <Check /> : <Link2 />}
+            </button>
+            <button
+              className="reader-edit"
+              onClick={editCopy}
+              disabled={!!warning}
+              title="Save a new draft in this browser"
+            >
+              <FilePenLine aria-hidden="true" />
+              Edit a copy
+            </button>
+          </>
+        )}
+        <div className="reader-progress" ref={progress} aria-hidden="true" />
+      </nav>
+      <div
+        className="shared-reader scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Shared document"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (progress.current)
+            progress.current.style.transform =
+              "scaleX(" +
+              Math.min(
+                1,
+                Math.max(0, el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight))
+              ) +
+              ")";
+        }}
+      >
+        {snapshot ? (
+          <article>
+            {warning && <p role="alert">Resolve the local save warning before editing a copy.</p>}
+            {copyError && <p role="alert">{copyError}</p>}
             <h1>{snapshot.title || "Untitled"}</h1>
             <div ref={content}>{sharedBody(snapshot)}</div>
-          </>
+          </article>
         ) : error ? (
-          <>
+          <div className="reader-message">
             <p role="alert">{error}</p>
             <button
-              className="wide"
               onClick={() => {
                 setError("");
                 setRetry((n) => n + 1);
@@ -298,11 +356,13 @@ export function SharedReader({ copy, warning }: { copy: (file: IDraft) => void; 
             >
               Retry
             </button>
-          </>
+          </div>
         ) : (
-          <p role="status">Opening document…</p>
+          <p className="reader-message" role="status">
+            Opening document…
+          </p>
         )}
       </div>
-    </Panel>
+    </>
   );
 }

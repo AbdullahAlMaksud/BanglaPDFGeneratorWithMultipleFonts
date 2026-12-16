@@ -768,8 +768,22 @@ dialog textarea {
     overflow: visible;
     background: white;
   }
-  .workspace > :not(.print-page) {
+  .workspace > :not(.print-page, .shared-reader) {
     display: none !important;
+  }
+  .workspace .shared-reader {
+    overflow: visible;
+    color: #111;
+    --ink: #111;
+    --muted: #555;
+    --accent: #164e40;
+    --line: #ccc;
+    --tint: #eee;
+    --size: 12pt;
+  }
+  .workspace .shared-reader article {
+    width: auto;
+    padding: 0;
   }
   .print-page {
     position: static;

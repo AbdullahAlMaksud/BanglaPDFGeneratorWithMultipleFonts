@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import dynamic from "next/dynamic";
 import type { EditorView } from "@codemirror/view";
-import { SharePanel, SharedReader } from "@/features/workspace/share-panel";
+import { SharePanel, SharedReader, useShareFragment } from "@/features/workspace/share-panel";
 import { About, PrivacyPolicy } from "@/features/workspace/information";
 import { SelectionMenu } from "@/features/workspace/selection-menu";
 import type { Task } from "@/features/workspace/gemini";
@@ -62,7 +62,8 @@ export default function Home() {
   const [initialTask, setInitialTask] = useState<Task>("Fix spelling");
   const [scope, setScope] = useState<SelectionScope>();
   const markdown = useRef<((command: MarkdownCommand) => void) | null>(null);
-  useKeyboardSound(!!p.sound && !panel, undefined, p.sound);
+  const { fragment, exitReader } = useShareFragment();
+  useKeyboardSound(!!p.sound && !panel && !fragment, undefined, p.sound);
   const ready = !!current;
   useEffect(() => {
     if (!ready) return;
@@ -87,12 +88,13 @@ export default function Home() {
     function key(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (!warning && !panel && !document.querySelector("dialog[open]")) setPanel("My drafts");
+        if (!fragment && !warning && !panel && !document.querySelector("dialog[open]"))
+          setPanel("My drafts");
       }
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [warning, panel]);
+  }, [warning, panel, fragment]);
 
   if (!current) return <main className="loading" aria-busy="true" />;
   const draft = current;
@@ -142,13 +144,25 @@ export default function Home() {
       setExporting(false);
     }
   }
+  const theme = {
+    className: "workspace " + (p.theme.endsWith("-dark") ? "dark" : ""),
+    "data-theme": p.theme,
+    style: { "--writing": p.font, "--size": p.size + "px" } as React.CSSProperties,
+  };
+  if (fragment)
+    return (
+      <main {...theme} aria-label="Reading mode">
+        <SharedReader
+          key={fragment}
+          fragment={fragment}
+          copy={select}
+          warning={warning}
+          close={exitReader}
+        />
+      </main>
+    );
   return (
-    <main
-      className={"workspace " + (p.theme.endsWith("-dark") ? "dark" : "")}
-      data-theme={p.theme}
-      data-align-title={!!p.alignTitle}
-      style={{ "--writing": p.font, "--size": p.size + "px" } as React.CSSProperties}
-    >
+    <main {...theme} data-align-title={!!p.alignTitle}>
       <Scenery scene={p.scene} />
       <header className="document-head">
         <span role="img" aria-label="Prishtha" className="brand" />
@@ -260,7 +274,6 @@ export default function Home() {
           Creating PDF…
         </div>
       )}
-      <SharedReader copy={select} warning={warning} />
       {panel && (
         <Panel title={panel} close={close}>
           {panel === "Share document" && <SharePanel draft={draft} />}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST, GET } from "@/app/api/share/route";
-import { seal, readShare, createShare, branch, repo, maxBytes } from "../sharing";
+import { compactFragment, seal, readShare, createShare, branch, repo, maxBytes } from "../sharing";
 const source = {
   mode: "markdown",
   title: "ব্যক্তিগত খাতা",
@@ -8,11 +8,11 @@ const source = {
 } as const;
 const origin = "https://example.test";
 const signal = new AbortController().signal;
-function post(bytes: Uint8Array<ArrayBuffer>, sender = origin) {
+function post(bytes: Uint8Array<ArrayBuffer>, sender = origin, headers?: HeadersInit) {
   return POST(
     new Request(origin + "/api/share", {
       method: "POST",
-      headers: { origin: sender, "Content-Type": "application/octet-stream" },
+      headers: { origin: sender, "Content-Type": "application/octet-stream", ...headers },
       body: bytes,
     })
   );
@@ -29,7 +29,8 @@ describe("Read-only links", () => {
     vi.stubEnv("PRISHTHA_GITHUB_TOKEN", "test-token");
     let file = new Uint8Array(0);
     const mock = vi.fn(async (url: string, init: RequestInit): Promise<Response> => {
-      if (url === "/api/share") return post(init.body as Uint8Array<ArrayBuffer>);
+      if (url === "/api/share")
+        return post(init.body as Uint8Array<ArrayBuffer>, origin, init.headers);
       if (url.startsWith("https://api.github.com/")) {
         expect(url).toContain(repo + "/contents/documents/");
         expect(init.method).toBe("PUT");
@@ -46,15 +47,20 @@ describe("Read-only links", () => {
     });
     vi.stubGlobal("fetch", mock);
     const link = await createShare(source, false);
-    const fragment = link.split("#read=")[1];
-    expect(fragment).toMatch(/^\d{4}-\d{2}-\d{2}\/[0-9a-f]{32}\./);
+    const fragment = link.split("#")[1];
+    expect(fragment).toMatch(/^r[A-Za-z0-9_-]{46}$/);
     const value = await readShare(fragment, signal);
-    const id = fragment.split(".")[0];
+    const id = mock.mock.calls[1][0].split("/documents/")[1].slice(0, -4);
+    expect(id).toMatch(/^\d{4}-\d{2}-\d{2}\/[0-9a-f]{32}$/);
     expect(mock.mock.calls[1][0]).toContain("/documents/" + id + ".bin");
     expect(mock.mock.calls[2][0]).toContain("/documents/" + id + ".bin");
     expect(value.text).toBe(source.text);
     expect(value.title).toBe(source.title);
-    expect(JSON.stringify(mock.mock.calls)).not.toContain(fragment.split(".")[1]);
+    const calls = JSON.stringify(mock.mock.calls);
+    expect(calls).not.toContain(fragment);
+    expect(calls).not.toContain(
+      Buffer.from(fragment.slice(1), "base64url").subarray(2).toString("base64url")
+    );
     expect(link).not.toContain("test-token");
     file[15] ^= 1;
     await expect(readShare(fragment, signal)).rejects.toThrow();
@@ -90,6 +96,22 @@ describe("Read-only links", () => {
       expect.stringContaining("/documents/" + legacy + ".bin"),
       expect.anything()
     );
+  });
+  it("compacts dated and undated legacy links without creating new files", async () => {
+    const { sealed, secret } = await seal(source);
+    for (const prefix of ["", "2026-12-16/"]) {
+      const id = prefix + "f".repeat(32);
+      const fetchFile = vi.fn(async () => new Response(sealed));
+      vi.stubGlobal("fetch", fetchFile);
+      const fragment = compactFragment(id + "." + secret);
+      expect(fragment.length).toBe(prefix ? 68 : 65);
+      expect(await readShare(fragment, signal)).toMatchObject(source);
+      expect(fetchFile).toHaveBeenCalledTimes(1);
+      expect(fetchFile).toHaveBeenCalledWith(
+        expect.stringContaining("/documents/" + id + ".bin"),
+        expect.anything()
+      );
+    }
   });
   it("normalizes pasted credentials and records only safe upload diagnostics", async () => {
     vi.stubEnv("PRISHTHA_GITHUB_TOKEN", '"Bearer test-secret"');

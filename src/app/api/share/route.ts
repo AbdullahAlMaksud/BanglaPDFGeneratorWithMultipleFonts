@@ -1,4 +1,4 @@
-import { branch, maxBytes, repo } from "@/features/workspace/sharing";
+import { branch, fileId, maxBytes, repo } from "@/features/workspace/sharing";
 import { randomUUID } from "node:crypto";
 
 export const maxDuration = 30;
@@ -36,6 +36,9 @@ export async function POST(request: Request) {
     return respond({ error: "Invalid format." }, 415);
   if (Number(request.headers.get("content-length")) > maxBytes)
     return respond({ error: "Snapshot too large." }, 413);
+  const locator = request.headers.get("x-prishtha-locator");
+  if (locator !== null && !/^[A-Za-z0-9_-]{43}$/.test(locator))
+    return respond({ error: "Invalid lookup token." }, 400);
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength < 48 || bytes.byteLength > maxBytes)
     return respond({ error: "Invalid snapshot size." }, 413);
@@ -49,7 +52,8 @@ export async function POST(request: Request) {
   if (count >= 4 || uploads.size >= 1024)
     return respond({ error: "Please wait a minute before sharing again." }, 429);
   uploads.set(ip, count + 1);
-  const id = uploadDay.format(now) + "/" + randomUUID().replaceAll("-", "");
+  const name = locator ? await fileId(locator) : randomUUID().replaceAll("-", "");
+  const id = uploadDay.format(now) + "/" + name;
   const url = "https://api.github.com/repos/" + repo + "/contents/documents/" + id + ".bin";
   try {
     const response = await fetch(url, {

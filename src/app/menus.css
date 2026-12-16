@@ -250,7 +250,7 @@
 dialog:has(.info-copy, .share-panel) {
   width: min(94vw, 490px);
 }
-dialog:has(.info-copy, .shared-reader) section > header {
+dialog:has(.info-copy) section > header {
   position: sticky;
   top: 0;
   background: var(--panel);
@@ -296,47 +296,125 @@ dialog:has(.info-copy, .shared-reader) section > header {
 .share-panel .primary {
   margin-top: 8px;
 }
-dialog:has(.shared-reader) {
-  width: min(94vw, 820px);
-}
-.shared-reader {
-  overflow-wrap: anywhere;
-}
-.reader-actions {
+
+.reader-bar {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+  padding: 14px var(--gutter);
 }
-.reader-actions small {
-  display: inline-flex;
+.workspace .reader-bar .reader-home {
+  font: 600 22px var(--serif);
+  letter-spacing: -0.04em;
+  border-radius: 8px;
+}
+.reader-bar .brand {
+  width: 36px;
+  height: 36px;
+}
+.reader-lock {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
   align-items: center;
   gap: 6px;
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
 }
-.workspace dialog .reader-actions .primary {
-  height: 36px;
-  padding-inline: 12px;
-  font-size: 14px;
+.workspace .reader-lock svg {
+  width: 14px;
+  height: 14px;
 }
-.shared-reader small {
+.workspace .reader-bar .reader-link {
   color: var(--accent);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.workspace .reader-bar .reader-edit,
+.reader-message button {
+  background: var(--accent);
+  color: var(--panel);
+  height: 38px;
   font-weight: 600;
+  padding-inline: 15px;
+  border-radius: 11px;
 }
-.shared-reader h1 {
-  font: 600 30px/1.4 var(--serif);
-  margin: 10px 0 20px;
+.workspace .reader-bar .reader-edit:hover,
+.reader-message button:hover {
+  opacity: 0.9;
+  background: var(--accent);
 }
-.shared-reader .prose {
-  padding: 0;
+.reader-progress {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: var(--accent);
 }
-.shared-reader .prose :is(p, li) {
-  font: inherit;
-  color: var(--ink);
+.workspace .shared-reader article {
+  cursor: auto;
+  width: min(800px, calc(100% - 64px));
+  padding: clamp(32px, 6vh, 72px) 0 0;
+  overflow-wrap: anywhere;
 }
-.shared-reader .prose :is(h1, h2, h3) {
-  font-size: 1.23em;
+.shared-reader article > h1 {
+  font: 600 clamp(30px, 3.4vw, 44px)/1.35 var(--serif);
+  letter-spacing: -0.025em;
+  margin-bottom: 28px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
 }
 .shared-reader .prose pre {
   overflow: auto;
+}
+.reader-message {
+  margin: 12vh auto;
+  max-width: 400px;
+  padding-inline: 22px;
+  text-align: center;
+  color: var(--muted);
+}
+.reader-message button {
+  margin-top: 16px;
+}
+.shared-reader:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (max-width: 600px) {
+  .reader-bar {
+    gap: 8px;
+    padding: 11px 16px;
+  }
+  .reader-home span:last-child {
+    display: none;
+  }
+  .reader-lock {
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+  }
+  .workspace .reader-bar .reader-edit {
+    padding-inline: 11px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .workspace .shared-reader article {
+    width: calc(100% - 36px);
+    padding-top: 28px;
+  }
+  .shared-reader article > h1 {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+  }
+}
+@media (max-width: 355px) {
+  .workspace .reader-bar .reader-edit svg {
+    display: none;
+  }
 }
