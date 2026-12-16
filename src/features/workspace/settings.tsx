@@ -32,14 +32,23 @@ export function Settings({ preferences: p, settings, offline }: ISettingsProps) 
       <div className="appearance">
         <header>
           <strong>Color theme</strong>
-          <button
-            className="pure"
-            aria-pressed={p.theme === "white-light" && p.scene === "none"}
-            onClick={() => settings({ theme: "white-light", scene: "none" })}
-          >
-            <Square fill="white" />
-            Plain white
-          </button>
+          <div className="paper-presets">
+            <button
+              className="pure"
+              aria-pressed={p.theme === "amoled-dark" && p.scene === "none"}
+              onClick={() => settings({ theme: "amoled-dark", scene: "none" })}
+            >
+              <Square fill="black" /> AMOLED
+            </button>
+            <button
+              className="pure"
+              aria-pressed={p.theme === "white-light" && p.scene === "none"}
+              onClick={() => settings({ theme: "white-light", scene: "none" })}
+            >
+              <Square fill="white" />
+              Plain white
+            </button>
+          </div>
         </header>
         <div className="swatches" role="group" aria-label="Color theme">
           {Object.entries(THEMES).map(([theme, name]) => (

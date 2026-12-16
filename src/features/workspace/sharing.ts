@@ -3,7 +3,8 @@ import type { IDraft } from "./types/document";
 export const repo = "AbdullahAlMaksud/prishtha";
 export const branch = "shared-documents";
 export const maxBytes = 512 * 1024;
-export const idPattern = /^[a-f0-9]{32}$/;
+// Legacy links refer to files directly under documents/.
+const idPattern = /^(?:\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\/)?[a-f0-9]{32}$/;
 export type SharedDocument = Pick<IDraft, "title" | "mode" | "text" | "rich">;
 
 function encode(bytes: Uint8Array) {
@@ -47,7 +48,7 @@ export async function createShare(draft: SharedDocument, portable: boolean) {
       cache: "no-store",
     });
     const data = await response.json().catch(() => null);
-    if (!response.ok || !idPattern.test(data?.id))
+    if (!response.ok || typeof data?.id !== "string" || !idPattern.test(data.id))
       throw Error(data?.error || "Could not upload this snapshot. Try again later.");
     id = data.id;
   }

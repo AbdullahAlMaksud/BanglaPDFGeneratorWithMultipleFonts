@@ -63,6 +63,15 @@ export default function Home() {
   const [scope, setScope] = useState<SelectionScope>();
   const markdown = useRef<((command: MarkdownCommand) => void) | null>(null);
   useKeyboardSound(!!p.sound && !panel, undefined, p.sound);
+  const ready = !!current;
+  useEffect(() => {
+    if (!ready) return;
+    const black = p.theme === "amoled-dark";
+    document.documentElement.toggleAttribute("data-amoled", black);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", black ? "#000000" : "#f9f9f4");
+  }, [p.theme, ready]);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       Promise.all([
@@ -78,7 +87,7 @@ export default function Home() {
     function key(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (!warning && !panel) setPanel("My drafts");
+        if (!warning && !panel && !document.querySelector("dialog[open]")) setPanel("My drafts");
       }
     }
     window.addEventListener("keydown", key);
@@ -251,7 +260,7 @@ export default function Home() {
           Creating PDF…
         </div>
       )}
-      <SharedReader />
+      <SharedReader copy={select} warning={warning} />
       {panel && (
         <Panel title={panel} close={close}>
           {panel === "Share document" && <SharePanel draft={draft} />}

@@ -78,7 +78,6 @@ export function Toolbar({
     <nav className="actions" aria-label="Writing tools">
       <button className="new-draft" title="New draft" aria-label="New draft" onClick={create}>
         <Plus />
-        <span>New</span>
       </button>
       <Menu.Root open={open} onOpenChange={setOpen} modal={false}>
         <Menu.Trigger

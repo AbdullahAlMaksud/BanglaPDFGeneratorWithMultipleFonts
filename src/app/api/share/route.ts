@@ -2,6 +2,12 @@ import { branch, maxBytes, repo } from "@/features/workspace/sharing";
 import { randomUUID } from "node:crypto";
 
 export const maxDuration = 30;
+const uploadDay = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Dhaka",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 const uploads = new Map<string, number>();
 let reset = 0;
 const respond = (data: object, status = 200) =>
@@ -43,7 +49,7 @@ export async function POST(request: Request) {
   if (count >= 4 || uploads.size >= 1024)
     return respond({ error: "Please wait a minute before sharing again." }, 429);
   uploads.set(ip, count + 1);
-  const id = randomUUID().replaceAll("-", "");
+  const id = uploadDay.format(now) + "/" + randomUUID().replaceAll("-", "");
   const url = "https://api.github.com/repos/" + repo + "/contents/documents/" + id + ".bin";
   try {
     const response = await fetch(url, {

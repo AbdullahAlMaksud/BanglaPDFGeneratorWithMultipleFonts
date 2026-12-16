@@ -66,6 +66,33 @@
   --tint: #f8e9ef;
   --line: #eddde2;
 }
+.workspace[data-theme="amoled-dark"] {
+  --paper: #000;
+  --panel: #090909;
+  --ink: #efefef;
+  --muted: #aaa;
+  --accent: #a1e3cb;
+  --line: #303030;
+  --tint: #191919;
+  --shadow: none;
+}
+html[data-amoled],
+html[data-amoled] body,
+html[data-amoled] .loading {
+  background: #000;
+}
+.appearance > header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.appearance .paper-presets {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.workspace dialog .paper-presets .pure svg {
+  stroke: #909090;
+}
 :is(.workspace, .swatch)[data-theme="nord-dark"] {
   --paper: #2e3440;
   --panel: #3b4252;

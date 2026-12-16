@@ -14,8 +14,8 @@
   box-shadow: 0 1px 3px #132f2608;
 }
 .workspace .actions button.new-draft {
-  padding: 0 14px 0 11px;
-  gap: 6px;
+  width: 39px;
+  padding: 0;
   background: var(--accent);
   border-color: transparent;
   color: var(--panel);
@@ -225,12 +225,6 @@
   .actions {
     gap: 6px;
   }
-  .workspace .actions button.new-draft {
-    padding: 0;
-  }
-  .actions .new-draft span {
-    display: none;
-  }
   .workspace .main-menu :is([role="menuitem"], [role="menuitemradio"]) {
     min-height: 40px;
   }
@@ -307,6 +301,23 @@ dialog:has(.shared-reader) {
 }
 .shared-reader {
   overflow-wrap: anywhere;
+}
+.reader-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.reader-actions small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.workspace dialog .reader-actions .primary {
+  height: 36px;
+  padding-inline: 12px;
+  font-size: 14px;
 }
 .shared-reader small {
   color: var(--accent);

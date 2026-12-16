@@ -12,7 +12,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#f9f9f4", interactiveWidget: "resizes-content" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Avoid a white flash while the offline library loads. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(JSON.parse(localStorage.getItem("prishtha:settings"))?.theme==="amoled-dark")document.documentElement.setAttribute("data-amoled","")}catch{}`,
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

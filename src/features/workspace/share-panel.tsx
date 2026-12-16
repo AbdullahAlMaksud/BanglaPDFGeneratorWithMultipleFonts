@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, Link2, LockKeyhole, Share2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Copy, FilePenLine, Link2, LockKeyhole, Share2 } from "lucide-react";
 import { createShare, readShare, type SharedDocument } from "./sharing";
+import { localCopy } from "./local-copy";
+import type { IDraft } from "./types/document";
 import { Panel } from "./panel";
 import { Rendered } from "./document";
 
@@ -119,6 +121,7 @@ interface Leaf {
   blockType?: string;
   checked?: boolean;
   listType?: string;
+  url?: string;
 }
 function richText(node: Leaf, index = 0, depth = 0): ReactNode {
   if (depth > 64) throw Error("Invalid document");
@@ -151,6 +154,17 @@ function richText(node: Leaf, index = 0, depth = 0): ReactNode {
                   : "h6";
       return <H key={index}>{children}</H>;
     }
+    case "link":
+    case "autolink":
+      if (typeof node.url !== "string" || !/^(https?:\/\/|mailto:)/i.test(node.url))
+        return children;
+      return (
+        <a key={index} href={node.url} target="_blank" rel="noreferrer">
+          {children}
+        </a>
+      );
+    case "tab":
+      return <span key={index}>{"\t"}</span>;
     case "linebreak":
       return <br key={index} />;
     case "quote":
@@ -198,13 +212,16 @@ function sharedBody(doc: SharedDocument) {
   }
   return <Rendered draft={{ ...doc, id: "shared", updated: 0 }} />;
 }
-export function SharedReader() {
+export function SharedReader({ copy, warning }: { copy: (file: IDraft) => void; warning: string }) {
+  const content = useRef<HTMLDivElement>(null);
+  const [copyError, setCopyError] = useState("");
   const [fragment, setFragment] = useState("");
   const [snapshot, setSnapshot] = useState<SharedDocument>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     function open() {
+      setCopyError("");
       setSnapshot(undefined);
       setError("");
       setFragment(location.hash.startsWith("#read=") ? location.hash.slice(6) : "");
@@ -226,21 +243,48 @@ export function SharedReader() {
       });
     return () => controller.abort();
   }, [fragment, retry]);
+  function close() {
+    history.replaceState(history.state, "", location.pathname + location.search);
+    setFragment("");
+  }
+  function editCopy() {
+    if (!snapshot || !content.current || warning) return;
+    try {
+      const draft = localCopy(snapshot, content.current);
+      copy(draft);
+      close();
+    } catch {
+      setCopyError("Could not create an editable copy. You can still select and copy the text.");
+    }
+  }
   if (!fragment) return null;
   return (
-    <Panel
-      title="Shared document"
-      close={() => {
-        history.replaceState(history.state, "", location.pathname + location.search);
-        setFragment("");
-      }}
-    >
+    <Panel title="Shared document" close={close}>
       <div className="shared-reader">
         {snapshot ? (
           <>
-            <small>Read-only snapshot · Prishtha</small>
+            <div className="reader-actions">
+              <small>
+                <LockKeyhole aria-hidden="true" /> Read-only
+              </small>
+              <button
+                className="primary"
+                onClick={editCopy}
+                disabled={!!warning}
+                title="Save a new draft in this browser"
+              >
+                <FilePenLine aria-hidden="true" /> Edit a copy
+              </button>
+            </div>
+            {warning ? (
+              <p role="alert">Resolve the local save warning before editing a copy.</p>
+            ) : copyError ? (
+              <p role="alert">{copyError}</p>
+            ) : (
+              <p>Edits stay in a new draft on this device. The shared document stays unchanged.</p>
+            )}
             <h1>{snapshot.title || "Untitled"}</h1>
-            {sharedBody(snapshot)}
+            <div ref={content}>{sharedBody(snapshot)}</div>
           </>
         ) : error ? (
           <>

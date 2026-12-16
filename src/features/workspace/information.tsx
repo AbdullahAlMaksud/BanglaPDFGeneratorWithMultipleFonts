@@ -41,8 +41,9 @@ export function About() {
         Sharing
       </strong>
       <p>
-        Share document creates a read-only snapshot. Send the full link to your reader. To share a
-        later version, create a new link. Keep a downloaded copy of important work.
+        Share document creates a read-only snapshot. Send the full link to your reader. Edit a copy
+        creates a separate draft in the reader’s browser. To share a later version, create a new
+        link. Keep a downloaded copy of important work.
       </p>
     </div>
   );
@@ -67,8 +68,9 @@ export function PrivacyPolicy() {
       <p>
         Only an explicit upload sends a snapshot. The browser encrypts the title and document,
         including rich content, before our server saves the encrypted file to the public
-        shared-documents branch on GitHub. File sizes and commit times are public. Git history may
-        retain the snapshot indefinitely. Removing your local draft does not revoke a link.
+        shared-documents branch on GitHub in daily folders (Dhaka time). File sizes and commit times
+        are public. Git history may retain the snapshot indefinitely. Removing your local draft does
+        not revoke a link.
       </p>
       <p>
         The decryption key is in the part of the link after #. A link-only copy also contains the

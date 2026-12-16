@@ -18,6 +18,7 @@ function post(bytes: Uint8Array<ArrayBuffer>, sender = origin) {
   );
 }
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -46,13 +47,49 @@ describe("Read-only links", () => {
     vi.stubGlobal("fetch", mock);
     const link = await createShare(source, false);
     const fragment = link.split("#read=")[1];
+    expect(fragment).toMatch(/^\d{4}-\d{2}-\d{2}\/[0-9a-f]{32}\./);
     const value = await readShare(fragment, signal);
+    const id = fragment.split(".")[0];
+    expect(mock.mock.calls[1][0]).toContain("/documents/" + id + ".bin");
+    expect(mock.mock.calls[2][0]).toContain("/documents/" + id + ".bin");
     expect(value.text).toBe(source.text);
     expect(value.title).toBe(source.title);
     expect(JSON.stringify(mock.mock.calls)).not.toContain(fragment.split(".")[1]);
     expect(link).not.toContain("test-token");
     file[15] ^= 1;
     await expect(readShare(fragment, signal)).rejects.toThrow();
+  });
+  it("changes the server upload folder at midnight in Dhaka", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("PRISHTHA_GITHUB_TOKEN", "test-token");
+    const { sealed } = await seal(source);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({}, { status: 201 }))
+    );
+    vi.setSystemTime(new Date("2026-12-31T17:59:59Z"));
+    const before = await (await post(sealed)).json();
+    vi.setSystemTime(new Date("2026-12-31T18:00:00Z"));
+    const after = await (await post(sealed)).json();
+    expect(before.id).toMatch(/^2026-12-31\//);
+    expect(after.id).toMatch(/^2027-01-01\//);
+  });
+  it("reads old links and rejects paths outside the daily folders", async () => {
+    const { sealed, secret } = await seal(source);
+    const legacy = "1".repeat(32);
+    const call = vi.fn(async () => new Response(sealed));
+    vi.stubGlobal("fetch", call);
+    for (const path of ["../", "2026-01-01/../", "2026-13-30/", "2026-01-01%2F", "//"]) {
+      await expect(readShare(path + legacy + "." + secret, signal)).rejects.toThrow(
+        /Invalid document link|This link is incomplete/
+      );
+    }
+    expect(call).not.toHaveBeenCalled();
+    expect(await readShare(legacy + "." + secret, signal)).toMatchObject(source);
+    expect(call).toHaveBeenCalledWith(
+      expect.stringContaining("/documents/" + legacy + ".bin"),
+      expect.anything()
+    );
   });
   it("normalizes pasted credentials and records only safe upload diagnostics", async () => {
     vi.stubEnv("PRISHTHA_GITHUB_TOKEN", '"Bearer test-secret"');
