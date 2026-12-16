@@ -1,5 +1,6 @@
 export const MODES = { markdown: "Markdown", simple: "Plain text", rich: "Rich text" };
 export const THEMES = {
+  "amoled-dark": "AMOLED",
   "default-light": "Mist",
   "sepia-light": "Parchment",
   "sakura-light": "Sakura",
@@ -13,6 +14,9 @@ export const THEMES = {
   "forest-dark": "Forest",
   "plum-dark": "Plum",
 };
+export function themeChange(theme: string) {
+  return theme === "amoled-dark" ? { theme, scene: "none" as const } : { theme };
+}
 export const SCENES = {
   none: "None",
   lake: "Lake",

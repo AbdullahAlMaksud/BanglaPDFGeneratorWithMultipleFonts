@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/gemini/route";
 import { revise } from "@/features/workspace/gemini";
 import { emptyDraft, readLibrary, remember } from "@/features/workspace/library";
+import { THEMES, themeChange } from "@/features/workspace/constants/editor";
 
 const task = "Fix spelling";
 const sample = { ...emptyDraft("markdown"), title: "private", text: "ভূল" };
@@ -109,6 +110,17 @@ describe("Gemini key selection", () => {
   });
 });
 describe("Appearance settings", () => {
+  it("lists AMOLED and clears scenery when switching to pure black", () => {
+    expect(THEMES["amoled-dark"]).toBe("AMOLED");
+    expect({ scene: "lake", ...themeChange("amoled-dark") }).toEqual({
+      theme: "amoled-dark",
+      scene: "none",
+    });
+    expect({ scene: "lake", ...themeChange("default-dark") }).toEqual({
+      theme: "default-dark",
+      scene: "lake",
+    });
+  });
   it("migrates the old landscape toggle and remembers each independent choice", () => {
     let saved = JSON.stringify({ scenery: false, theme: "nord-dark" });
     vi.stubGlobal("localStorage", {

@@ -67,7 +67,7 @@
   --tint: #f8e9ef;
   --line: #eddde2;
 }
-.workspace[data-theme="amoled-dark"] {
+:is(.workspace, .swatch)[data-theme="amoled-dark"] {
   --paper: #000;
   --panel: #090909;
   --ink: #efefef;
@@ -85,14 +85,6 @@ html[data-amoled] .loading {
 .appearance > header {
   flex-wrap: wrap;
   gap: 8px;
-}
-.appearance .paper-presets {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.workspace dialog .paper-presets .pure svg {
-  stroke: #909090;
 }
 :is(.workspace, .swatch)[data-theme="nord-dark"] {
   --paper: #2e3440;
@@ -196,6 +188,7 @@ dialog:has(.appearance) section > header {
 }
 .workspace dialog .pure svg {
   width: 15px;
+  stroke: #909090;
 }
 .swatches,
 .scenes {
@@ -265,6 +258,26 @@ dialog:has(.appearance) section > header {
   .scenes {
     gap: 5px;
   }
+}
+.workspace dialog .appearance .swatches button:has([data-theme="amoled-dark"]) {
+  grid-column: 1 / -1;
+  padding: 3px;
+}
+.swatch[data-theme="amoled-dark"] {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 12px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+}
+.swatch[data-theme="amoled-dark"] span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  margin-right: auto;
 }
 
 html,

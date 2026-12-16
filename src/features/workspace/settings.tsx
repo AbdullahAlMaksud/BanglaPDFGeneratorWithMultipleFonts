@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { Maximize, Minimize, Square, Ban, Check, Timer, ChevronDown, Play } from "lucide-react";
+import {
+  Maximize,
+  Minimize,
+  Square,
+  Ban,
+  Check,
+  Timer,
+  ChevronDown,
+  Play,
+  Moon,
+} from "lucide-react";
 import {
   Select,
   SelectTrigger,
@@ -10,7 +20,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { defaultMinutes, durations, phases, phaseNames, maxMinutes } from "./focus";
 import { Scenery } from "@/features/workspace/scenery";
-import { FONTS, THEMES, SCENES } from "@/features/workspace/constants/editor";
+import { FONTS, THEMES, SCENES, themeChange } from "@/features/workspace/constants/editor";
 import type { IPreferences, Scene } from "@/features/workspace/types/document";
 
 interface ISettingsProps {
@@ -165,41 +175,47 @@ export function Settings({
       <div className="appearance">
         <header>
           <strong>Color theme</strong>
-          <div className="paper-presets">
-            <button
-              className="pure"
-              aria-pressed={p.theme === "amoled-dark" && p.scene === "none"}
-              onClick={() => settings({ theme: "amoled-dark", scene: "none" })}
-            >
-              <Square fill="black" /> AMOLED
-            </button>
-            <button
-              className="pure"
-              aria-pressed={p.theme === "white-light" && p.scene === "none"}
-              onClick={() => settings({ theme: "white-light", scene: "none" })}
-            >
-              <Square fill="white" />
-              Plain white
-            </button>
-          </div>
+          <button
+            className="pure"
+            aria-pressed={p.theme === "white-light" && p.scene === "none"}
+            onClick={() => settings({ theme: "white-light", scene: "none" })}
+          >
+            <Square fill="white" />
+            Plain white
+          </button>
         </header>
         <div className="swatches" role="group" aria-label="Color theme">
-          {Object.entries(THEMES).map(([theme, name]) => (
-            <button
-              key={theme}
-              aria-pressed={theme === p.theme}
-              onClick={() => settings({ theme })}
-            >
-              <span
-                data-theme={theme}
-                className={theme.endsWith("-dark") ? "swatch dark" : "swatch"}
-                aria-hidden="true"
+          {Object.entries(THEMES).map(([theme, name]) => {
+            const black = theme === "amoled-dark";
+            const selected = theme === p.theme;
+            return (
+              <button
+                key={theme}
+                aria-pressed={selected}
+                aria-label={name}
+                title={black ? "Pure black without a background image" : undefined}
+                onClick={() => settings(themeChange(theme))}
               >
-                {theme === p.theme ? <Check /> : "Aa"}
-              </span>
-              {name}
-            </button>
-          ))}
+                <span
+                  data-theme={theme}
+                  className={theme.endsWith("-dark") ? "swatch dark" : "swatch"}
+                  aria-hidden="true"
+                >
+                  {black ? (
+                    <>
+                      <Moon />
+                      {name}
+                      <span>Pure black</span>
+                    </>
+                  ) : (
+                    !selected && "Aa"
+                  )}
+                  {selected && <Check />}
+                </span>
+                {!black && name}
+              </button>
+            );
+          })}
         </div>
         <strong>Vector background</strong>
         <div className="scenes" role="group" aria-label="Vector background">
