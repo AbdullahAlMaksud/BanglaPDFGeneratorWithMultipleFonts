@@ -33,7 +33,14 @@ body:has(.workspace.dark) .tool-hint {
   --ink: #eef3eb;
   --paper: #161a18;
 }
+/* Unmount before rapid Tab navigation can reopen a still-closing tooltip. */
+.tool-hint[data-state="closed"] {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
+  .tool-hint {
+    animation: none;
+  }
   .workspace nav button.header-action {
     transition: none;
   }
