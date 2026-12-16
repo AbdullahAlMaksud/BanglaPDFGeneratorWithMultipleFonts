@@ -1,4 +1,4 @@
-import { FONTS, SCENES } from "@/features/workspace/constants/editor";
+import { FONTS, SCENES, WRITING_WIDTHS } from "@/features/workspace/constants/editor";
 import type { IDraft, IPreferences, Mode } from "@/features/workspace/types/document";
 
 const PREFIX = "prishtha:file:";
@@ -13,6 +13,7 @@ export const defaults: IPreferences = {
   scene: "lake",
   font: FONTS.Serif,
   size: 20,
+  writingWidth: "default",
   collapsed: {},
 };
 export function emptyDraft(mode: Mode): IDraft {
@@ -80,6 +81,9 @@ export function readLibrary(storage: Storage) {
         ? storage.getItem("keyboardSoundType") || "default"
         : "",
     ...stored,
+    writingWidth: Object.hasOwn(WRITING_WIDTHS, stored.writingWidth)
+      ? stored.writingWidth
+      : defaults.writingWidth,
     scene: Object.hasOwn(SCENES, scene) ? scene : scenery === false ? "none" : "lake",
   };
   return { files, current, preferences };

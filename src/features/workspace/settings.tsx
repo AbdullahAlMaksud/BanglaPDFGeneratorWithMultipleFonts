@@ -20,7 +20,13 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { defaultMinutes, durations, phases, phaseNames, maxMinutes } from "./focus";
 import { Scenery } from "@/features/workspace/scenery";
-import { FONTS, THEMES, SCENES, themeChange } from "@/features/workspace/constants/editor";
+import {
+  FONTS,
+  THEMES,
+  SCENES,
+  WRITING_WIDTHS,
+  themeChange,
+} from "@/features/workspace/constants/editor";
 import type { IPreferences, Scene } from "@/features/workspace/types/document";
 
 interface ISettingsProps {
@@ -161,7 +167,7 @@ export function Settings({
           </>
         )}
       </div>
-      <div className="title-settings">
+      <div className="layout-setting">
         <strong>Title position</strong>
         <div className="choices" role="group" aria-label="Title position">
           <button aria-pressed={!p.alignTitle} onClick={() => settings({ alignTitle: false })}>
@@ -170,6 +176,20 @@ export function Settings({
           <button aria-pressed={!!p.alignTitle} onClick={() => settings({ alignTitle: true })}>
             Align with text
           </button>
+        </div>
+      </div>
+      <div className="layout-setting">
+        <strong>Writing area width</strong>
+        <div className="choices" role="group" aria-label="Writing area width">
+          {(Object.keys(WRITING_WIDTHS) as IPreferences["writingWidth"][]).map((writingWidth) => (
+            <button
+              key={writingWidth}
+              aria-pressed={p.writingWidth === writingWidth}
+              onClick={() => settings({ writingWidth })}
+            >
+              {WRITING_WIDTHS[writingWidth]}
+            </button>
+          ))}
         </div>
       </div>
       <div className="appearance">

@@ -1,4 +1,5 @@
 export const MODES = { markdown: "Markdown", simple: "Plain text", rich: "Rich text" };
+export const WRITING_WIDTHS = { narrow: "Narrow", default: "Default", wide: "Wide" };
 export const THEMES = {
   "amoled-dark": "AMOLED",
   "default-light": "Mist",

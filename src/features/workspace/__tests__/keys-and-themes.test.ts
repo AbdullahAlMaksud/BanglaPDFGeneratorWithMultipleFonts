@@ -121,8 +121,8 @@ describe("Appearance settings", () => {
       scene: "lake",
     });
   });
-  it("migrates the old landscape toggle and remembers each independent choice", () => {
-    let saved = JSON.stringify({ scenery: false, theme: "nord-dark" });
+  function mockPreferences(settings: Record<string, unknown>) {
+    let saved = JSON.stringify(settings);
     vi.stubGlobal("localStorage", {
       length: 0,
       getItem: (key: string) => (key === "prishtha:settings" ? saved : null),
@@ -130,7 +130,24 @@ describe("Appearance settings", () => {
         if (key === "prishtha:settings") saved = value;
       },
     });
+  }
+  it.each(["narrow", "default", "wide"] as const)(
+    "remembers the %s writing width with title alignment",
+    (writingWidth) => {
+      mockPreferences({ writingWidth: "obsolete" });
+      const { preferences } = readLibrary(localStorage);
+      expect(preferences.writingWidth).toBe("default");
+      remember({ ...preferences, writingWidth, alignTitle: true });
+      expect(readLibrary(localStorage).preferences).toMatchObject({
+        writingWidth,
+        alignTitle: true,
+      });
+    }
+  );
+  it("migrates the old landscape toggle and remembers each independent choice", () => {
+    mockPreferences({ scenery: false, theme: "nord-dark" });
     const { preferences } = readLibrary(localStorage);
+    expect(preferences.writingWidth).toBe("default");
     expect(preferences.scene).toBe("none");
     expect(preferences.theme).toBe("nord-dark");
     remember({ ...preferences, scene: "coast" });

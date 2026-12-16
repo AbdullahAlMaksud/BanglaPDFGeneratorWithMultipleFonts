@@ -13,11 +13,13 @@ The feather marks the top left of the editor. The title and controls stay in pla
 | Switch drafts, import a text or Markdown file, or delete a draft | Open **… → My drafts** or press **Ctrl/⌘ + S**. |
 | Change editor mode | Choose **Markdown**, **Plain text** or **Rich text** under **Editor mode** in the main menu. |
 | Align the title with the text or place it beside the feather | Open **… → Writing settings → Title position**. |
+| Resize the writing area | Open **… → Writing settings → Writing area width** and choose **Narrow**, **Default** or **Wide**. |
 
 Drafts are stored separately for each domain. If you wrote on [the Vercel domain](https://prishtha-three.vercel.app), reopen that address in the same browser profile to find those drafts.
 
 ## Writing
 
+- Narrow limits the writing column to 560 px. Default keeps the original 752 px limit. Wide uses the available space with small side margins. The setting applies to all three editors, the formatting toolbar and preview, and stays in this browser. **Align with text** keeps the title on the same left margin. Shared readers and PDF exports keep their own layout.
 - Markdown and rich text each have a formatting toolbar. Use the chevron to collapse or expand it. The app remembers each mode separately.
 - In Markdown and rich text, type / at the start of a line or after a space. Filter by name, shortcut or Bengali keyword (for example /h2, /table, /উদ্ধৃতি). Use the arrow keys with Enter or Tab, click a choice, or dismiss with Escape. The selected sample is ready to overwrite.
 - Markdown shows formatting as you write. Move out of a table to see the grid, then click a cell to edit its source. The Markdown file retains the original markup.

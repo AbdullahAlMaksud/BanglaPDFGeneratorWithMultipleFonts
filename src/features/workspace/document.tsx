@@ -45,8 +45,15 @@ export function Source({ draft, change }: ISourceProps) {
       parent.scrollTop = before;
     }
     grow();
-    window.addEventListener("resize", grow);
-    return () => window.removeEventListener("resize", grow);
+    // Changing the writing width reflows text without resizing the window.
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width === el.clientWidth) return;
+      width = el.clientWidth;
+      grow();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [draft.text]);
   return (
     <textarea

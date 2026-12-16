@@ -194,21 +194,25 @@ body:has(.workspace.dark) .tool-hint {
   background: var(--line);
   margin-inline: 3px;
 }
-.title-settings {
+.layout-setting {
   display: grid;
   gap: 9px;
 }
 .workspace .scroll {
   scrollbar-gutter: stable both-edges;
 }
-.workspace {
-  --measure: min(752px, calc(100vw - 64px));
-}
 .workspace[data-align-title="true"] .document-head {
   display: grid;
-  grid-template-columns: 1fr var(--measure) 1fr;
+  grid-template-columns: 1fr auto;
+  row-gap: 9px;
   padding-inline: 0;
-  gap: 0;
+  column-gap: 0;
+}
+.workspace[data-align-title="true"] .document-info {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: var(--measure);
+  justify-self: center;
 }
 .workspace[data-align-title="true"] .brand {
   margin-left: var(--gutter);
@@ -217,22 +221,16 @@ body:has(.workspace.dark) .tool-hint {
   justify-self: end;
   margin-right: var(--gutter);
 }
-@media (max-width: 1120px) {
-  .workspace[data-align-title="true"] .document-head {
-    grid-template-columns: 1fr auto;
-    row-gap: 9px;
+/* Wide text needs its own row so the logo and actions never overlap the title. */
+@media (width > 1120px) {
+  .workspace[data-align-title="true"]:not([data-writing-width="wide"]) .document-head {
+    grid-template-columns: 1fr var(--measure) 1fr;
   }
-  .workspace[data-align-title="true"] .document-info {
-    grid-column: 1/-1;
-    grid-row: 2;
-    width: var(--measure);
-    justify-self: center;
+  .workspace[data-align-title="true"]:not([data-writing-width="wide"]) .document-info {
+    grid-area: auto;
   }
 }
 @media (max-width: 690px) {
-  .workspace[data-align-title] {
-    --measure: calc(100vw - 36px);
-  }
   .workspace .main-menu :is([role="menuitem"], [role="menuitemradio"]) {
     min-height: 40px;
   }

@@ -176,7 +176,7 @@ export default function Home() {
       </main>
     );
   return (
-    <main {...theme} data-align-title={!!p.alignTitle}>
+    <main {...theme} data-align-title={!!p.alignTitle} data-writing-width={p.writingWidth}>
       <Scenery scene={p.scene} />
       <header className="document-head">
         <span role="img" aria-label="Prishtha" className="brand" />

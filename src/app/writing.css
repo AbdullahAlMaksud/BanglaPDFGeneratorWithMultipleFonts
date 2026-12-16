@@ -2,8 +2,15 @@
 .workspace {
   display: flex;
   flex-direction: column;
-  --measure: min(752px, calc(100% - 64px));
+  --page-margins: 64px;
+  --measure: min(752px, 100vw - var(--page-margins));
   --gutter: clamp(24px, 3vw, 52px);
+}
+.workspace[data-writing-width="narrow"] {
+  --measure: min(560px, 90vw - var(--page-margins));
+}
+.workspace[data-writing-width="wide"] {
+  --measure: calc(100vw - clamp(24px, 4vw, 64px));
 }
 .workspace .scroll {
   flex: 1;
@@ -150,7 +157,7 @@
 @media (max-width: 690px) {
   .workspace {
     --gutter: 16px;
-    --measure: calc(100% - 36px);
+    --page-margins: 36px;
   }
   .document-head {
     padding-block: 12px;
