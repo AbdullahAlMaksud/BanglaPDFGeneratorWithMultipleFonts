@@ -51,6 +51,7 @@ export function FocusTimer({ clock, plan, setClock }: Props) {
     };
   }, [clock, focus, short, long, paused, setClock]);
   const ms = Math.min(clock.duration, remaining(clock, now));
+  const fill = { transform: "scaleX(" + (1 - ms / clock.duration) + ")" };
   const stamp = formatClock(ms);
   const label = phaseNames[clock.phase];
   const Icon = clock.phase === "focus" ? Timer : Coffee;
@@ -91,6 +92,7 @@ export function FocusTimer({ clock, plan, setClock }: Props) {
           : undefined
       }
     >
+      {small && <div className="clock-fill" aria-hidden="true" style={fill} />}
       <div className="clock-row">
         <button
           className="move-timer"
@@ -170,7 +172,7 @@ export function FocusTimer({ clock, plan, setClock }: Props) {
             </div>
           </div>
           <div className="clock-track">
-            <div style={{ transform: "scaleX(" + ms / clock.duration + ")" }} />
+            <div style={fill} />
           </div>
           <div className="clock-controls">
             <button

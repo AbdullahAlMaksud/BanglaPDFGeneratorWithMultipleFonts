@@ -4,7 +4,6 @@ import {
   compactFragment,
   createShare,
   readShare,
-  splitLink,
   unlockPath,
   type SharedDocument,
 } from "./sharing";
@@ -17,10 +16,7 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
   const [portable, setPortable] = useState(false);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
-  const [split, setSplit] = useState<Awaited<ReturnType<typeof splitLink>>>();
-  const [separate, setSeparate] = useState(true);
-  const [copied, setCopied] = useState("");
-  const short = separate ? split : undefined;
+  const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -36,9 +32,7 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
     setBusy(true);
     setMessage("");
     try {
-      const full = await createShare(draft, linkOnly);
-      if (!linkOnly) setSplit(await splitLink(full));
-      setLink(full);
+      setLink(await createShare(draft, linkOnly));
       setPortable(linkOnly);
     } catch (error) {
       setMessage(
@@ -50,13 +44,13 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
       setBusy(false);
     }
   }
-  async function copy(value: string, target: string) {
+  async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
-      setCopied(target);
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
       setMessage("");
     } catch {
-      setMessage("Select the field and copy it manually.");
+      setMessage("Select the link and copy it manually.");
     }
   }
   return (
@@ -66,8 +60,8 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
         <p>The reader displays formatted text. Interactive embeds appear as labels.</p>
       )}
       <p>
-        <LockKeyhole size={16} /> Later edits stay private. Anyone with the link and its key can
-        read and forward the snapshot.
+        <LockKeyhole size={16} /> Later edits stay private. Anyone with the full link can read and
+        forward the snapshot.
       </p>
       {configured === undefined ? (
         <p role="status">Checking GitHub sharing…</p>
@@ -76,72 +70,25 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
           {(!link || portable) && (
             <p>
               {configured && !portable
-                ? "Your browser encrypts a copy of the title and document before uploading it to the public shared-documents branch on GitHub. Choose a short URL with a separate access key or a one-click link after upload. Snapshots cannot be revoked here."
+                ? "Your browser encrypts a copy of the title and document before uploading it to the public shared-documents branch on GitHub. Snapshots cannot be revoked here."
                 : "A link-only copy carries the encrypted document in the URL. Creating this link works without uploading it to GitHub."}
             </p>
           )}
           {link ? (
             <>
-              {split && (
-                <div className="choices" role="group" aria-label="Link type">
-                  <button
-                    aria-pressed={separate}
-                    onClick={() => {
-                      setSeparate(true);
-                      setCopied("");
-                    }}
-                  >
-                    Short URL
-                  </button>
-                  <button
-                    aria-pressed={!separate}
-                    onClick={() => {
-                      setSeparate(false);
-                      setCopied("");
-                    }}
-                  >
-                    One-click link
-                  </button>
-                </div>
-              )}
-              {split && (
-                <p>
-                  {short
-                    ? "Send the URL and access key separately. Keep both before closing."
-                    : "Anyone with this link can open the document. The part after # holds the key."}
-                </p>
-              )}
               <label>
                 Read-only link
                 <input
                   className="wide"
                   readOnly
-                  value={short?.url ?? link}
+                  value={link}
                   onFocus={(e) => e.currentTarget.select()}
                 />
               </label>
-              <button className="primary" onClick={() => copy(short?.url ?? link, "link")}>
-                {copied === "link" ? <Check /> : <Copy />}
-                {copied === "link" ? "Link copied" : "Copy link"}
+              <button className="primary" onClick={copy}>
+                {copied ? <Check /> : <Copy />}
+                {copied ? "Link copied" : "Copy link"}
               </button>
-              {short && (
-                <>
-                  <label>
-                    Access key
-                    <input
-                      readOnly
-                      type="password"
-                      autoComplete="off"
-                      value={short.accessKey}
-                      onFocus={(e) => e.currentTarget.select()}
-                    />
-                  </label>
-                  <button className="wide" onClick={() => copy(short.accessKey, "key")}>
-                    {copied === "key" ? <Check /> : <Copy />}
-                    {copied === "key" ? "Key copied" : "Copy access key"}
-                  </button>
-                </>
-              )}
             </>
           ) : (
             <button
@@ -319,7 +266,7 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
   const lockedPath = fragment.startsWith("/");
   const [unlocked, setUnlocked] = useState("");
   const [keyError, setKeyError] = useState("");
-  const linkLabel = lockedPath || fragment.startsWith("~") ? "Copy link" : "Copy short link";
+  const linkLabel = lockedPath ? "Copy one-click link including key" : "Copy link";
   const target = lockedPath ? unlocked : fragment;
   useEffect(() => {
     if (!target) return;
@@ -336,18 +283,19 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
   }, [target, retry]);
   async function copyLink() {
     try {
-      const short = compactFragment(fragment);
-      const url = lockedPath
-        ? location.origin + fragment
-        : short.startsWith("~")
-          ? location.href
-          : location.origin + "/#" + short;
+      const url = target.startsWith("~")
+        ? location.href
+        : location.origin + "/#" + compactFragment(target);
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setCopyError("");
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      setCopyError("Copy the full address from your browser to share this document.");
+      setCopyError(
+        lockedPath
+          ? "Could not copy the one-click link. Allow clipboard access and retry."
+          : "Copy the full address from your browser to share this document."
+      );
     }
   }
   function editCopy() {
