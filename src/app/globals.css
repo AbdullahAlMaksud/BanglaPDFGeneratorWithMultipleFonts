@@ -167,6 +167,9 @@ dialog:has(.appearance) section > header {
   .workspace > svg.scene-coast {
     right: -102px;
   }
+  .workspace > svg:is(.scene-jungle, .scene-fireflies, .scene-sky) {
+    right: clamp(-138px, (100vw - 775px) * 0.34, 0px);
+  }
 }
 .workspace dialog:has(.appearance) {
   width: min(472px, 94vw);
@@ -394,6 +397,10 @@ dialog input:focus-visible {
 .dark > .landscape {
   opacity: 0.35;
   filter: brightness(0.68);
+}
+.workspace > .scene-fireflies {
+  opacity: 1;
+  filter: none;
 }
 .workspace:has(.body.filled) > .landscape {
   opacity: 0.12;

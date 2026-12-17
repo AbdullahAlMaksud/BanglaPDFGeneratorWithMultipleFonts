@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Landscape } from "@/features/workspace/landscape";
+import { Fireflies, Jungle, Sky } from "@/features/workspace/nature-scenes";
 import type { Scene } from "@/features/workspace/types/document";
 
 function Dunes() {
@@ -137,7 +138,15 @@ function Meadow() {
   );
 }
 
-const art = { dunes: Dunes, coast: Coast, skyline: Skyline, meadow: Meadow };
+const art = {
+  dunes: Dunes,
+  coast: Coast,
+  skyline: Skyline,
+  meadow: Meadow,
+  jungle: Jungle,
+  fireflies: Fireflies,
+  sky: Sky,
+};
 export const Scenery = memo(function Scenery({ scene }: { scene: Scene }) {
   if (scene === "none") return null;
   if (scene === "lake") return <Landscape />;
@@ -150,12 +159,10 @@ export const Scenery = memo(function Scenery({ scene }: { scene: Scene }) {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <circle
-        cx={scene === "coast" ? 260 : 860}
-        cy="89"
-        r="46"
-        fill={scene === "skyline" ? "#e2cbee" : "#f4b474"}
-      />
+      {(scene === "dunes" || scene === "meadow" || scene === "coast") && (
+        <circle cx={scene === "coast" ? 260 : 860} cy="89" r="46" fill="#f4b474" />
+      )}
+      {scene === "skyline" && <circle cx="860" cy="89" r="46" fill="#e2cbee" />}
       <Artwork />
     </svg>
   );

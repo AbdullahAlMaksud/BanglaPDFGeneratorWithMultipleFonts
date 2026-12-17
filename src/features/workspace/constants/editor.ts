@@ -25,6 +25,9 @@ export const SCENES = {
   dunes: "Dunes",
   meadow: "Meadow",
   skyline: "City lights",
+  jungle: "Jungle",
+  fireflies: "Fireflies",
+  sky: "Sky",
 } as const;
 export const FONTS = {
   Serif: '"Lora Variable", "Bangla Serif", serif',

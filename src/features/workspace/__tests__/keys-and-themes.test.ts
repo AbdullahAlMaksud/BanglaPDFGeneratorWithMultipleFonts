@@ -144,6 +144,14 @@ describe("Appearance settings", () => {
       });
     }
   );
+  it.each(["jungle", "fireflies", "sky"] as const)(
+    "restores the %s background after reload",
+    (scene) => {
+      mockPreferences({ theme: "sky-light" });
+      remember({ ...readLibrary(localStorage).preferences, scene });
+      expect(readLibrary(localStorage).preferences).toMatchObject({ theme: "sky-light", scene });
+    }
+  );
   it("migrates the old landscape toggle and remembers each independent choice", () => {
     mockPreferences({ scenery: false, theme: "nord-dark" });
     const { preferences } = readLibrary(localStorage);
