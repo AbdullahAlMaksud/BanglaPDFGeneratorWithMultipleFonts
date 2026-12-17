@@ -28,7 +28,7 @@ export function useLibrary() {
         lastSaved.current = library.files.length ? library.current : undefined;
         setPreferences(library.preferences);
       } catch {
-        setCurrent(emptyDraft("markdown"));
+        setCurrent(emptyDraft());
         setWarning("Could not load local files. Download a backup before leaving.");
       }
     });

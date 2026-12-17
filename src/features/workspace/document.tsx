@@ -60,6 +60,7 @@ export function Source({ draft, change }: ISourceProps) {
       ref={ref}
       className="writing"
       aria-label="Document body"
+      autoFocus
       placeholder="Start writing…"
       spellCheck
       value={draft.text}

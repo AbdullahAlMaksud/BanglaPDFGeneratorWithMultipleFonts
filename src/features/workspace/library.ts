@@ -16,7 +16,7 @@ export const defaults: IPreferences = {
   writingWidth: "default",
   collapsed: {},
 };
-export function emptyDraft(mode: Mode): IDraft {
+export function emptyDraft(mode: Mode = "simple"): IDraft {
   return { id: crypto.randomUUID(), mode, title: "", text: "", updated: Date.now() };
 }
 
@@ -71,7 +71,7 @@ export function readLibrary(storage: Storage) {
   }
   files.sort((a, b) => b.updated - a.updated);
   const current =
-    files.find((f) => f.id === storage.getItem(CURRENT)) ?? files[0] ?? emptyDraft("markdown");
+    files.find((f) => f.id === storage.getItem(CURRENT)) ?? files[0] ?? emptyDraft();
   const { scenery, scene, ...stored } = JSON.parse(storage.getItem(SETTINGS) ?? "{}");
   const preferences: IPreferences = {
     ...defaults,

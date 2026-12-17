@@ -17,6 +17,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 describe("drafts", () => {
+  it("starts in plain text without creating a saved draft", () => {
+    const { current, files } = readLibrary(localStorage);
+    expect(current.mode).toBe("simple");
+    expect(files).toHaveLength(0);
+  });
+  it("restores a mode choice even before typing in that editor", () => {
+    for (const mode of ["markdown", "rich", "simple"] as const) {
+      const draft = emptyDraft(mode);
+      persist(draft);
+      expect(readLibrary(localStorage).current).toEqual(draft);
+    }
+  });
   it("retains each format and restores the most recently opened draft", () => {
     const a = emptyDraft("markdown"),
       b = emptyDraft("simple"),

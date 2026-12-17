@@ -18,8 +18,6 @@
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 24px 80px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 .workspace article {
   width: var(--measure);
@@ -68,26 +66,27 @@
 .workspace .preview-tools {
   position: relative;
   z-index: 7;
-  width: var(--measure);
   display: flex;
   align-items: center;
   flex: none;
-  margin: 24px auto 0;
-  padding: 5px 6px;
-  border-radius: 15px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  box-shadow: 0 3px 12px #14282004;
+}
+.document-head:has(+ .format-bar:not(.collapsed)) {
+  padding-bottom: 4px;
+  border-bottom: 0;
+}
+.workspace .format-bar:not(.collapsed) {
+  padding: 4px var(--gutter) 8px;
+  border-bottom: 1px solid var(--line);
 }
 .workspace .preview-tools,
 .workspace .format-bar.collapsed {
-  margin-top: 6px;
-  padding: 0;
-  background: none;
-  box-shadow: none;
+  width: var(--measure);
+  margin: 6px auto 0;
   justify-content: flex-end;
-  border: 0;
   height: 26px;
+}
+.workspace .format-bar.collapsed {
+  width: calc(100% - 2 * var(--gutter));
 }
 .workspace :is(.preview-tools, .format-bar.collapsed) + .scroll article {
   padding-top: 8px;
@@ -107,25 +106,28 @@
   font-size: 12px;
 }
 .format-track {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex: 1;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-  min-width: 0;
+  gap: 12px;
 }
-.format-track i {
+.format-group {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.format-group + .format-group::before {
+  content: "";
+  position: absolute;
+  left: -6px;
   height: 18px;
   width: 1px;
-  flex: none;
   background: var(--line);
-  margin: 0 6px;
 }
 .workspace .format-bar button {
-  min-width: 34px;
-  height: 34px;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
   border-radius: 9px;
 }
 .workspace .format-bar button svg {
@@ -138,15 +140,14 @@
 }
 .workspace .format-bar .fold {
   color: var(--muted);
-  background: var(--paper);
-  margin-left: 5px;
 }
 .workspace .format-track button:focus-visible {
   outline-offset: -2px;
 }
-.format-extra {
-  width: min(260px, calc(100vw - 32px));
-  max-height: calc(100dvh - 185px);
+.format-track .format-extra {
+  width: min(260px, 100%);
+  max-height: calc(100dvh - var(--bar-bottom) - 16px);
+  overscroll-behavior: contain;
   padding: 12px;
 }
 .format-extra .format-grid + .format-grid {
@@ -178,13 +179,6 @@
   .characters + b {
     display: none;
   }
-  .workspace .format-bar:not(.collapsed) {
-    margin-top: 14px;
-  }
-  .workspace .format-track {
-    scrollbar-width: none;
-    mask-image: linear-gradient(90deg, black 95%, transparent);
-  }
   .workspace article {
     padding-top: 21px;
   }
@@ -201,9 +195,6 @@
   }
   .workspace .stats {
     display: none;
-  }
-  .workspace .format-bar:not(.collapsed) {
-    margin-top: 6px;
   }
   .workspace article {
     padding-top: 13px;
@@ -433,9 +424,7 @@
 .block-picker [role="listbox"] {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   padding-block: 4px;
-  scrollbar-color: var(--line) transparent;
 }
 .block-picker button {
   width: 100%;

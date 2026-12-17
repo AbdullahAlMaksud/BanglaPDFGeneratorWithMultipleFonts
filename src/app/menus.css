@@ -60,7 +60,6 @@ body:has(.workspace.dark) .tool-hint {
 .main-menu {
   width: min(268px, calc(100vw - 24px));
   overflow-y: auto;
-  scrollbar-width: thin;
   max-height: var(--radix-dropdown-menu-content-available-height);
   overscroll-behavior: contain;
   padding: 6px;

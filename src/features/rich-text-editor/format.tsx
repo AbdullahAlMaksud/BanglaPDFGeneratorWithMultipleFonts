@@ -1,5 +1,5 @@
 import { ToolButton } from "@/features/workspace/tool-hint";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   $createParagraphNode,
   $getSelection,
@@ -34,6 +34,7 @@ import {
 import { $createCustomBlockNode } from "@/features/rich-text-editor/custom-block-node";
 import { $insertBlock } from "@/features/rich-text-editor/insert-block";
 import { blocks } from "@/features/blocks/catalog";
+import { fitTools } from "@/features/rich-text-editor/utils/fit-tools";
 import type { MarkdownCommand } from "@/features/blocks/format-markdown";
 
 interface IFormatProps {
@@ -111,10 +112,53 @@ const extraBlocks = [
   "tweet",
 ];
 
+function toolbarGroups(rich: boolean): Command[][] {
+  return [
+    ["undo", "redo"],
+    rich
+      ? ["bold", "italic", "underline", "strike", "inline"]
+      : ["bold", "italic", "strike", "inline"],
+    ["h1", "h2", "h3"],
+    ["bullet", "number", "check", "quote"],
+    rich ? ["link", "table"] : ["link", "table", "image"],
+  ];
+}
+const RICH_GROUPS = toolbarGroups(true);
+const MARKDOWN_GROUPS = toolbarGroups(false);
+
 export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatProps) {
   const rich = mode === "rich";
+  const groups = rich ? RICH_GROUPS : MARKDOWN_GROUPS;
+  const [{ visible, overflow }, setLayout] = useState<ReturnType<typeof fitTools<Command>>>({
+    visible: [],
+    overflow: [],
+  });
   const [more, setMore] = useState(false);
   const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!bar || collapsed) return;
+    const track = bar.querySelector<HTMLElement>(".format-track")!;
+    const fold = bar.querySelector<HTMLButtonElement>(".fold")!;
+    const observer = new ResizeObserver(([entry]) => {
+      const size = fold.getBoundingClientRect().width;
+      const gap = parseFloat(getComputedStyle(track).columnGap);
+      if (size) setLayout(fitTools(groups, entry.contentRect.width, size, gap));
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [collapsed, groups]);
+
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!more || !bar) return;
+    const positionMenu = () =>
+      bar.style.setProperty("--bar-bottom", bar.getBoundingClientRect().bottom + "px");
+    positionMenu();
+    window.addEventListener("resize", positionMenu);
+    return () => window.removeEventListener("resize", positionMenu);
+  }, [more]);
+
   useEffect(() => {
     if (!more) return;
     function outside(event: Event) {
@@ -155,6 +199,19 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
     );
   }
   const label = collapsed ? "Expand formatting toolbar" : "Collapse formatting toolbar";
+  const fold = (
+    <ToolButton
+      className="fold"
+      aria-expanded={!collapsed}
+      aria-label={label}
+      onClick={() => {
+        setMore(false);
+        toggle();
+      }}
+    >
+      {collapsed ? <ChevronDown /> : <ChevronUp />}
+    </ToolButton>
+  );
   return (
     <nav
       ref={ref}
@@ -164,40 +221,28 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
         if ((e.target as Element).closest("button")) e.preventDefault();
       }}
     >
-      {!collapsed && (
-        <>
-          <div className="format-track">
-            {tool("undo")}
-            {tool("redo")}
-            <i />
-            {tool("h1")}
-            {tool("h2")}
-            {tool("h3")}
-            <i />
-            {tool("bold")}
-            {tool("italic")}
-            {rich && tool("underline")}
-            {tool("strike")}
-            {tool("inline")}
-            <i />
-            {tool("bullet")}
-            {tool("number")}
-            {tool("check")}
-            {tool("quote")}
-            <i />
-            {tool("link")}
-            {tool("table")}
-            {!rich && tool("image")}
+      {collapsed ? (
+        fold
+      ) : (
+        <div className="format-track">
+          {visible.map((group) => (
+            <div className="format-group" key={group[0]}>
+              {group.map(tool)}
+            </div>
+          ))}
+          <div className="format-group">
+            <ToolButton
+              aria-label="More formatting"
+              aria-expanded={more}
+              onClick={() => setMore(!more)}
+            >
+              <Ellipsis />
+            </ToolButton>
+            {fold}
           </div>
-          <ToolButton
-            aria-label="More formatting"
-            aria-expanded={more}
-            onClick={() => setMore(!more)}
-          >
-            <Ellipsis />
-          </ToolButton>
           {more && (
             <div className="flyout format-extra">
+              {overflow.length > 0 && <div className="format-grid">{overflow.map(tool)}</div>}
               <div className="format-grid">
                 {tool("text")}
                 {tool("h4")}
@@ -268,19 +313,8 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
               )}
             </div>
           )}
-        </>
+        </div>
       )}
-      <ToolButton
-        className="fold"
-        aria-expanded={!collapsed}
-        aria-label={label}
-        onClick={() => {
-          setMore(false);
-          toggle();
-        }}
-      >
-        {collapsed ? <ChevronDown /> : <ChevronUp />}
-      </ToolButton>
     </nav>
   );
 }
